@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- Version: v4.0 - Issac - 2026-06-16 -->
+<!-- Version: v5.1 - Issac - 2026-09-21 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>現場需求紀錄 v4.0</title>
+<title>現場需求紀錄 v5.1</title>
 <style>
 :root{
   --fs:system-ui,-apple-system,sans-serif;--fm:'Menlo','Consolas',monospace;
@@ -119,12 +119,17 @@ tr.hl td{background:var(--bi)!important}
 <div id="app">
 <header>
   <h1>現場需求紀錄</h1>
-  <span>v4.0</span>
+  <span>v5.1</span>
 </header>
 
-<div style="display:flex;align-items:center;gap:8px;margin-bottom:0.75rem">
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:0.75rem;flex-wrap:wrap">
   <label style="font-size:13px;font-weight:500;color:var(--ts);white-space:nowrap;flex:0 0 auto">專案名稱</label>
-  <input type="text" id="inp-project" class="inp-b" placeholder="輸入專案名稱" autocomplete="off" style="max-width:400px;flex:1">
+  <input type="text" id="inp-project" class="inp-b" placeholder="輸入專案名稱" autocomplete="off" style="max-width:400px;flex:1 1 160px;min-width:120px">
+  <label style="font-size:13px;font-weight:500;color:var(--ts);white-space:nowrap;flex:0 0 auto">批次</label>
+  <button class="btn sm" id="btn-batch-prev" type="button" title="上一批" style="padding:6px 9px">◀</button>
+  <input type="text" id="inp-batch" class="inp-b" readonly style="width:82px;flex:0 0 auto;text-align:center;cursor:default">
+  <button class="btn sm" id="btn-batch-next" type="button" title="下一批" style="padding:6px 9px">▶</button>
+  <span id="batch-view-hint" style="font-size:12px;color:var(--tt);display:none">瀏覽中</span>
 </div>
 
 <nav class="tab-nav">
@@ -139,6 +144,7 @@ tr.hl td{background:var(--bi)!important}
 <div class="panel mode-new" id="form-panel">
   <div class="stitle">
     <span class="mbadge mb-new" id="mode-badge">新增</span>
+    <button class="btn sm" id="btn-load-last" type="button" style="margin-left:8px" disabled>⟲ 帶入上一筆</button>
     <span id="stitle-main-count" style="margin-left:auto;font-size:14px;color:var(--ts);text-transform:none;letter-spacing:0;font-weight:500">0 筆</span>
   </div>
   <div class="kind-toggle" id="kind-toggle">
@@ -245,7 +251,7 @@ tr.hl td{background:var(--bi)!important}
     <button class="btn" id="btn-x-conn-vendor" style="color:#b91c1c;border-color:#b91c1c">⬇ 給廠商接頭清單</button>
   </div>
   <div class="hint">四個按鈕各下載一個 Excel（.xlsx），可直接開啟、框選複製、編修、歸檔；或用上方「複製到剪貼簿」一鍵貼進 Excel。</div>
-  <div class="danger-zone"><button class="btn danger" id="btn-clear-all">✕ 清空所有數據</button></div>
+  <div class="danger-zone"><button class="btn danger sm" id="btn-clear-batch">✕ 清空目前批次</button></div>
 </div>
 
 <div id="empty-msg" class="empty"><span style="font-size:28px;display:block;margin-bottom:8px">📋</span>尚無紀錄，填寫上方表單後新增</div>
@@ -261,6 +267,8 @@ tr.hl td{background:var(--bi)!important}
     <div class="inline-row">
       <span class="lbl">品名</span>
       <input type="text" id="oth-name" class="inp-b" autocomplete="off" style="flex:1;min-width:0">
+      <span class="lbl">規格</span>
+      <input type="text" id="oth-spec" class="inp-b" autocomplete="off" style="flex:1;min-width:0">
       <span class="lbl">數量</span>
       <input type="number" id="oth-qty" min="1" value="1" class="inp-b" style="width:90px;flex:0 0 auto">
     </div>
@@ -375,7 +383,7 @@ const custom={THSz:[],STSz:[],types:[]};
 // COLS：移除 w 固定寬度，讓瀏覽器自動欄寬
 const COLS=[
   {key:'vchk', label:'給廠商',      sortCol:null,    align:'center'},
-  {key:'num',  label:'項次',        sortCol:null,    align:'center'},
+  {key:'seq',  label:'編號',        sortCol:'seq',   align:'center'},
   {key:'a',    label:'A 端',        sortCol:'a'},
   {key:'b',    label:'B 端',        sortCol:'b'},
   {key:'len',  label:'長度',        sortCol:'len',   align:'right'},
@@ -385,9 +393,16 @@ const COLS=[
   {key:'qty',  label:'數量',        sortCol:'qty',   align:'center'},
   {key:'material',label:'端頭材質', sortCol:'material',align:'center'},
   {key:'brand',label:'廠牌',        sortCol:'brand', align:'center'},
-  {key:'seq',  label:'編號',        sortCol:'seq',   align:'center'},
   {key:'note', label:'位置/功用/備註',sortCol:'note'},
   {key:'vendor',label:'說明(給廠商)',sortCol:'vendor'}
+];
+const CONN_COLS=[
+  {key:'vchk',    label:'給廠商',   sortCol:null,    align:'center'},
+  {key:'spec',    label:'規格',     sortCol:'spec'},
+  {key:'qty',     label:'數量',     sortCol:'qty',   align:'center'},
+  {key:'material',label:'端頭材質', sortCol:'material',align:'center'},
+  {key:'source',  label:'來源',     sortCol:'source',align:'center'},
+  {key:'note',    label:'備註',     sortCol:'note'}
 ];
 
 // ── 持久化 ────────────────────────────────────────────────────────
@@ -395,8 +410,9 @@ const STORAGE_KEY='hose_measurement_v3';
 function saveState(){
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify({
     records,nextId,custom,sessionDefaultPressure,sessionDefaultBrand,
-    others,nextOthId,memos,nextMemId,hoseListNote,connListNote
-  }));}catch(e){}
+    others,nextOthId,memos,nextMemId,hoseListNote,connListNote,
+    currentBatch,lastRecordSnapshot,lastVisitDate
+  }));}catch(e){showToast('⚠ 儲存失敗，本機空間可能已滿');}
 }
 function loadState(){
   try{
@@ -405,13 +421,15 @@ function loadState(){
       records=d.records;
       records.forEach(r=>{
         if(!r.kind)r.kind='hose';
+        if(r.batch===undefined)r.batch='';
         ['a','b'].forEach(k=>{
           const c=r[k];if(!c)return;
           if((c.cat==='TH'||c.cat==='鋼管頭')&&typeof c.type==='string'&&c.type.endsWith('頭'))c.type=c.type.slice(0,-1);
           if(c.cat==='TH'&&typeof c.sz==='string')c.sz=c.sz.replace('1 1/4"','1-1/4"').replace('1 1/2"','1-1/2"'); // D 遷移
         });
-        (r.fittings||[]).forEach(f=>{ // 變更4 遷移：魚眼端1 補 normType、去括號
-          if(f.shape!=='魚眼')return;const p1=(f.ports||[])[0];
+        (r.fittings||[]).forEach(f=>{
+          if(f.note===undefined)f.note=''; // v5.0 遷移：接頭獨立備註
+          if(f.shape!=='魚眼')return;const p1=(f.ports||[])[0]; // 變更4 遷移：魚眼端1 補 normType、去括號
           if(p1&&p1.spec==='_BallEyeE1'&&!p1.normType){
             const s=String(p1.size||'').replace(/\s*\([^)]*\)\s*$/,'').trim().replace(/\s*×\s*/g,'×');
             p1.normType=/UNF/.test(s)?'UNF牙':(/^G/.test(s)?'G牙':'M牙');p1.size=s;
@@ -423,12 +441,15 @@ function loadState(){
     if(d.custom){custom.THSz=d.custom.THSz||[];custom.STSz=d.custom.STSz||[];custom.types=d.custom.types||[];}
     if(d.sessionDefaultPressure!==undefined)sessionDefaultPressure=d.sessionDefaultPressure;
     if(d.sessionDefaultBrand!==undefined)sessionDefaultBrand=d.sessionDefaultBrand;
-    if(Array.isArray(d.others))others=d.others;
+    if(Array.isArray(d.others)){others=d.others;others.forEach(r=>{if(r.spec===undefined)r.spec='';});}
     if(d.nextOthId)nextOthId=d.nextOthId;
     if(Array.isArray(d.memos))memos=d.memos;
     if(d.nextMemId)nextMemId=d.nextMemId;
     if(d.hoseListNote!==undefined)hoseListNote=d.hoseListNote;
     if(d.connListNote!==undefined)connListNote=d.connListNote;
+    if(d.currentBatch)currentBatch=d.currentBatch;
+    if(d.lastRecordSnapshot)lastRecordSnapshot=d.lastRecordSnapshot;
+    if(d.lastVisitDate)lastVisitDate=d.lastVisitDate;
   }catch(e){}
 }
 
@@ -557,7 +578,7 @@ function setSpec(bore,layers,pressure){
 
 // ── 使用接頭 ──────────────────────────────────────────────────────
 let formFittings=[];
-function defaultFitting(){const hoseMat=document.getElementById('inp-material')?.value||'鐵';return{shape:'',ports:[],qty:1,material:hoseMat};}
+function defaultFitting(){const hoseMat=document.getElementById('inp-material')?.value||'鐵';return{shape:'',ports:[],qty:1,material:hoseMat,note:''};}
 function defaultPort(){return{spec:'',gender:null,size:''};}
 function syncFromE1(f){
   const e1=f.ports[0];if(!e1)return false;
@@ -749,6 +770,11 @@ function buildFitCard(f,idx){
     ['鐵','不鏽鋼'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;if(v===(f.material||'鐵'))o.selected=true;ms.appendChild(o);});
     ms.addEventListener('change',e=>{f.material=e.target.value;});
     qtyRow.appendChild(ql);qtyRow.appendChild(qi);qtyRow.appendChild(ml);qtyRow.appendChild(ms);card.appendChild(qtyRow);
+    const noteRow=document.createElement('div');noteRow.style.cssText='display:flex;align-items:center;gap:6px;margin-top:2px';
+    const nlbl=document.createElement('span');nlbl.style.cssText='font-size:13px;color:var(--ts);flex:0 0 auto;white-space:nowrap';nlbl.textContent='備註';
+    const ninp=document.createElement('input');ninp.type='text';ninp.className='inp-b';ninp.style.cssText='flex:1;padding:6px 10px;font-size:14px';ninp.value=f.note||'';ninp.placeholder='此接頭專屬備註（選填）';ninp.autocomplete='off';
+    ninp.addEventListener('input',e=>{f.note=e.target.value;});
+    noteRow.appendChild(nlbl);noteRow.appendChild(ninp);card.appendChild(noteRow);
   }
   return card;
 }
@@ -758,8 +784,127 @@ document.getElementById('btn-add-fit').addEventListener('click',()=>{formFitting
 let records=[],nextId=1,sortCol=null,sortDir='asc',editId=null,sessionDefaultPressure='',sessionDefaultBrand='-',lastFormState=null;
 let hoseListNote='1. 軟管上需註明編號與長度',connListNote='';
 let currentKind='hose';
-let others=[],nextOthId=1,othEditId=null;
-let memos=[],nextMemId=1,memEditId=null;
+let others=[],nextOthId=1,othEditId=null,othSortCol=null,othSortDir='asc';
+let memos=[],nextMemId=1,memEditId=null,memSortCol=null,memSortDir='asc';
+let connSortCol=null,connSortDir='asc';
+let lastRecordSnapshot=null;
+
+// ── 批次（v5.0／v5.1）────────────────────────────────────────────────
+function todayBatchCode(){const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');}
+function todayDateStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+let currentBatch=todayBatchCode(); // 永遠代表「今天」，新增紀錄一律歸入此批次
+let viewBatch=null; // null=瀏覽本批(=currentBatch)；其餘=瀏覽中的歷史批次代碼（純瀏覽，不影響新增歸屬）
+let lastVisitDate=null;
+function knownBatches(){
+  const s=new Set();
+  records.forEach(r=>{if(r.batch!==undefined)s.add(r.batch);});
+  s.add(currentBatch);
+  return[...s].sort();
+}
+function updateBatchNav(){
+  document.getElementById('inp-batch').value=viewBatch==null?currentBatch:(viewBatch===''?'（舊資料）':viewBatch);
+  document.getElementById('batch-view-hint').style.display=viewBatch!=null?'inline':'none';
+  const list=knownBatches();
+  const idx=list.indexOf(viewBatch==null?currentBatch:viewBatch);
+  document.getElementById('btn-batch-prev').disabled=idx<=0;
+  document.getElementById('btn-batch-next').disabled=idx===-1||idx>=list.length-1;
+}
+function inView(r){
+  const target=viewBatch==null?currentBatch:viewBatch;
+  return(r.batch||'')===target;
+}
+function isViewReadOnly(){return viewBatch!=null;}
+function seqLabel(r){return r.seq!=null?(r.batch?r.batch+'-'+r.seq:String(r.seq)):'';}
+function combineNotes(a,b){a=(a||'').trim();b=(b||'').trim();if(a&&b)return a+' / '+b;return a||b||'';}
+
+// ── 每日開機提示（v5.1）───────────────────────────────────────────
+function showPromptInput(msg,placeholder,onSubmit,okText,onBack){
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem';
+  const box=document.createElement('div');box.style.cssText='background:var(--bp);border-radius:12px;padding:1.25rem 1.5rem;max-width:340px;width:100%;box-shadow:0 8px 28px rgba(0,0,0,0.28)';
+  const p=document.createElement('p');p.style.cssText='font-size:14px;color:var(--tp);line-height:1.6;margin-bottom:12px;white-space:pre-line';p.textContent=msg;
+  const inp=document.createElement('input');inp.type='text';inp.className='inp-b';inp.placeholder=placeholder||'';inp.style.marginBottom='6px';inp.autocomplete='off';
+  const err=document.createElement('div');err.style.cssText='color:var(--td);font-size:12px;min-height:16px;margin-bottom:6px';
+  const btns=document.createElement('div');btns.style.cssText='display:flex;gap:8px;justify-content:flex-end';
+  const backBtn=document.createElement('button');backBtn.className='btn';backBtn.style.cssText='padding:7px 14px;font-size:14px';backBtn.textContent='返回';
+  const okBtn=document.createElement('button');okBtn.style.cssText='background:#1a4a6e;color:#fff;border:none;border-radius:var(--rm);padding:7px 14px;font-size:14px;font-weight:500;cursor:pointer;font-family:var(--fs)';okBtn.textContent=okText||'確定';
+  okBtn.addEventListener('click',()=>{const v=inp.value.trim();if(!v){err.textContent='請輸入專案名稱';inp.focus();return;}ov.remove();onSubmit(v);});
+  backBtn.addEventListener('click',()=>{ov.remove();onBack&&onBack();});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();okBtn.click();}});
+  btns.appendChild(backBtn);btns.appendChild(okBtn);
+  box.appendChild(p);box.appendChild(inp);box.appendChild(err);box.appendChild(btns);ov.appendChild(box);document.body.appendChild(ov);inp.focus();
+}
+function wipeAllData(){
+  records=[];nextId=1;sessionDefaultPressure='';lastFormState=null;lastRecordSnapshot=null;
+  others=[];nextOthId=1;memos=[];nextMemId=1;
+}
+function showStartupChoice(projName){
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem';
+  const box=document.createElement('div');box.style.cssText='background:var(--bp);border-radius:12px;padding:1.25rem 1.5rem;max-width:340px;width:100%;box-shadow:0 8px 28px rgba(0,0,0,0.28)';
+  const p=document.createElement('p');p.style.cssText='font-size:14px;color:var(--tp);line-height:1.6;margin-bottom:18px;white-space:pre-line';p.textContent=`現在清單是「${projName}」專案\n\n要繼續使用，還是新增專案？`;
+  const btns=document.createElement('div');btns.style.cssText='display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap';
+  const contBtn=document.createElement('button');contBtn.className='btn';contBtn.style.cssText='padding:7px 14px;font-size:14px';contBtn.textContent='繼續使用';
+  const newBtn=document.createElement('button');newBtn.style.cssText='background:#1a4a6e;color:#fff;border:none;border-radius:var(--rm);padding:7px 14px;font-size:14px;font-weight:500;cursor:pointer;font-family:var(--fs)';newBtn.textContent='新增專案';
+  contBtn.addEventListener('click',()=>{
+    ov.remove();
+    lastVisitDate=todayDateStr();currentBatch=todayBatchCode();viewBatch=null;
+    saveState();resetForm();renderTable();updateBatchNav();
+    showConfirm('是否需要刪除現有紀錄？\n\n（軟管／接頭清單、其他需求、備忘將全部清空，此操作無法復原）',()=>{
+      wipeAllData();
+      saveState();resetForm();renderTable();renderOthers();renderMemos();updateBatchNav();showToast('✓ 已刪除現有紀錄');
+    },'是，刪除現有紀錄','否，保留紀錄');
+  });
+  newBtn.addEventListener('click',()=>{
+    ov.remove();
+    showPromptInput('請輸入新專案名稱\n\n（建立新專案將清空目前所有紀錄）','專案名稱',(name)=>{
+      document.getElementById('inp-project').value=name;
+      lastVisitDate=todayDateStr();currentBatch=todayBatchCode();viewBatch=null;
+      wipeAllData();
+      saveState();resetForm();renderTable();renderOthers();renderMemos();updateBatchNav();
+      showToast('✓ 已建立新專案：'+name);
+    },'建立新專案',()=>showStartupChoice(projName));
+  });
+  btns.appendChild(contBtn);btns.appendChild(newBtn);
+  box.appendChild(p);box.appendChild(btns);ov.appendChild(box);document.body.appendChild(ov);
+}
+function runDailyStartupCheck(){
+  const today=todayDateStr();
+  if(lastVisitDate===today){currentBatch=currentBatch||todayBatchCode();updateBatchNav();return;}
+  const projName=document.getElementById('inp-project').value.trim();
+  const hasExisting=projName!==''||records.length>0;
+  if(!hasExisting){
+    lastVisitDate=today;currentBatch=todayBatchCode();viewBatch=null;
+    saveState();updateBatchNav();return;
+  }
+  showStartupChoice(projName||'(未命名專案)');
+}
+function updateLoadLastBtn(){
+  const b=document.getElementById('btn-load-last');if(!b)return;
+  b.disabled=!lastRecordSnapshot||editId!=null;
+}
+function applyRecordToForm(r){
+  if(!r)return;
+  if(r.kind==='conn'){
+    setKind('conn');
+    document.getElementById('inp-note').value=r.note||'';
+    formFittings=(r.fittings||[]).map(f=>({shape:f.shape||'',ports:(f.ports||[]).map(p=>({...p})),qty:f.qty||1,material:f.material||'鐵',hex:f.hex,nut:f.nut,note:f.note||''}));
+    renderFittingsForm();return;
+  }
+  setKind('hose');
+  Object.assign(csA,r.a);Object.assign(csB,r.b);
+  skipBoreUpdate=true;buildConn('mntA',csA,'pvA');buildConn('mntB',csB,'pvB');skipBoreUpdate=false;
+  setSpec(r.bore,r.layers,r.pressure);
+  document.getElementById('inp-len').value=r.len!=null?r.len:'';
+  document.getElementById('inp-qty').value=r.qty||1;
+  document.getElementById('inp-material').value=r.material||'鐵';
+  document.getElementById('inp-brand').value=r.brand||'-';
+  document.getElementById('inp-note').value=r.note||'';
+  document.getElementById('inp-vendor').value=r.vendor||'';
+  const hoseRecs=records.filter(x=>x.kind!=='conn'&&(x.batch||'')===currentBatch);
+  const used=hoseRecs.map(x=>Number(x.seq)).filter(n=>!isNaN(n)&&n>0);
+  document.getElementById('inp-seq').value=used.length?Math.max(...used)+1:1;
+  formFittings=(r.fittings||[]).map(f=>({shape:f.shape||'',ports:(f.ports||[]).map(p=>({...p})),qty:f.qty||1,material:f.material||'鐵',hex:f.hex,nut:f.nut,note:f.note||''}));
+  renderFittingsForm();
+}
 
 // ── 計數更新 ──────────────────────────────────────────────────────
 function updateMainCount(){
@@ -827,8 +972,21 @@ document.getElementById('hose-note').value=hoseListNote;
 document.getElementById('conn-note').value=connListNote;
 document.getElementById('hose-note').addEventListener('input',e=>{hoseListNote=e.target.value;saveState();});
 document.getElementById('conn-note').addEventListener('input',e=>{connListNote=e.target.value;saveState();});
-// 初始化編號預設值
-{const _hr=records.filter(r=>r.kind!=='conn');const _u=_hr.map(r=>Number(r.seq)).filter(n=>!isNaN(n)&&n>0);document.getElementById('inp-seq').value=_u.length?Math.max(..._u)+1:1;}
+updateBatchNav();
+document.getElementById('btn-batch-prev').addEventListener('click',()=>{
+  const list=knownBatches();const idx=list.indexOf(viewBatch==null?currentBatch:viewBatch);
+  if(idx>0){viewBatch=list[idx-1];renderTable();updateBatchNav();}
+});
+document.getElementById('btn-batch-next').addEventListener('click',()=>{
+  const list=knownBatches();const idx=list.indexOf(viewBatch==null?currentBatch:viewBatch);
+  if(idx>=0&&idx<list.length-1){
+    const nb=list[idx+1];
+    viewBatch=(nb===currentBatch)?null:nb;
+    renderTable();updateBatchNav();
+  }
+});
+// 初始化編號預設值（僅計本批）
+{const _hr=records.filter(r=>r.kind!=='conn'&&(r.batch||'')===currentBatch);const _u=_hr.map(r=>Number(r.seq)).filter(n=>!isNaN(n)&&n>0);document.getElementById('inp-seq').value=_u.length?Math.max(..._u)+1:1;}
 
 // ── 建表頭 ────────────────────────────────────────────────────────
 (function buildThead(){
@@ -851,23 +1009,29 @@ document.getElementById('conn-note').addEventListener('input',e=>{connListNote=e
   });
   const ot=document.createElement('th');ot.innerHTML='<div class="th-inner" style="justify-content:center">選項</div>';tr.appendChild(ot);
   const ctr=document.getElementById('conn-thead');ctr.innerHTML='';
-  [['給廠商','c'],['規格','l'],['數量','c'],['端頭材質','c'],['來源','c'],['備註','l'],['選項','c']].forEach(([h,al])=>{
-    const th=document.createElement('th');if(al==='c')th.classList.add('c');
-    const inner=document.createElement('div');inner.className='th-inner';
-    if(h==='給廠商'){
-      inner.style.justifyContent='center';inner.style.gap='4px';
+  CONN_COLS.forEach(col=>{
+    const th=document.createElement('th');if(col.align==='center')th.classList.add('c');
+    if(col.key==='vchk'){
+      const inner=document.createElement('div');inner.className='th-inner';inner.style.justifyContent='center';inner.style.gap='4px';
       inner.innerHTML='<input type="checkbox" id="conn-vchk-all" title="全選/取消"><span>給廠商</span>';
-    }else inner.textContent=h;
-    th.appendChild(inner);ctr.appendChild(th);
+      th.appendChild(inner);ctr.appendChild(th);return;
+    }
+    const inner=document.createElement('div');inner.className='th-inner';
+    const txt=document.createElement('span');txt.className='th-text';
+    const si=document.createElement('span');si.id='csi-'+col.key;si.style.cssText='font-size:9px;margin-left:2px';
+    txt.appendChild(document.createTextNode(col.label));txt.appendChild(si);inner.appendChild(txt);th.appendChild(inner);
+    if(col.sortCol){th.style.cursor='pointer';th.addEventListener('click',()=>{connSortDir=connSortCol===col.sortCol?(connSortDir==='asc'?'desc':'asc'):'asc';connSortCol=col.sortCol;renderTable();});}
+    ctr.appendChild(th);
   });
+  const cot=document.createElement('th');cot.innerHTML='<div class="th-inner" style="justify-content:center">選項</div>';ctr.appendChild(cot);
   document.getElementById('hose-vchk-all').addEventListener('change',e=>{
     const v=e.target.checked;
-    records.filter(r=>r.kind!=='conn').forEach(r=>{r.toVendor=v;});
+    sortedRecs().forEach(r=>{r.toVendor=v;});
     saveState();renderTable();
   });
   document.getElementById('conn-vchk-all').addEventListener('change',e=>{
     const v=e.target.checked;
-    records.forEach(r=>(r.fittings||[]).forEach(f=>{f.toVendor=v;if(plugNutSpec(f))f.nutToVendor=v;}));
+    buildConnRows().forEach(x=>{x.fit[x.vKey]=v;});
     saveState();renderTable();
   });
 })();
@@ -882,12 +1046,13 @@ function setEditMode(on,id){
   document.getElementById('lbl-sub').textContent=on?'儲存':'加到清單';
   document.getElementById('btn-cancel').style.display=on?'inline-flex':'none';
   document.querySelectorAll('.kt-btn').forEach(b=>b.disabled=on);
+  updateLoadLastBtn();
 }
 function fillForm(r){
   if(r.kind==='conn'){
     setKind('conn');
     document.getElementById('inp-note').value=r.note||'';
-    formFittings=(r.fittings||[]).map(f=>({shape:f.shape||'',ports:(f.ports||[]).map(p=>({...p})),qty:f.qty||1,material:f.material||'鐵',hex:f.hex,nut:f.nut,toVendor:f.toVendor,nutToVendor:f.nutToVendor}));
+    formFittings=(r.fittings||[]).map(f=>({shape:f.shape||'',ports:(f.ports||[]).map(p=>({...p})),qty:f.qty||1,material:f.material||'鐵',hex:f.hex,nut:f.nut,note:f.note||'',toVendor:f.toVendor,nutToVendor:f.nutToVendor}));
     renderFittingsForm();return;
   }
   setKind('hose');
@@ -901,7 +1066,7 @@ function fillForm(r){
   document.getElementById('inp-note').value=r.note||'';
   document.getElementById('inp-vendor').value=r.vendor||'';
   document.getElementById('inp-seq').value=r.seq!=null?r.seq:'';
-  formFittings=(r.fittings||[]).map(f=>({shape:f.shape||'',ports:(f.ports||[]).map(p=>({...p})),qty:f.qty||1,material:f.material||'鐵',hex:f.hex,nut:f.nut,toVendor:f.toVendor,nutToVendor:f.nutToVendor}));
+  formFittings=(r.fittings||[]).map(f=>({shape:f.shape||'',ports:(f.ports||[]).map(p=>({...p})),qty:f.qty||1,material:f.material||'鐵',hex:f.hex,nut:f.nut,note:f.note||'',toVendor:f.toVendor,nutToVendor:f.nutToVendor}));
   renderFittingsForm();
 }
 function resetForm(){
@@ -923,7 +1088,7 @@ function resetForm(){
   document.getElementById('inp-brand').value=sessionDefaultBrand||'-';
   document.getElementById('inp-note').value='';
   document.getElementById('inp-vendor').value='';
-  const hoseRecs=records.filter(r=>r.kind!=='conn');
+  const hoseRecs=records.filter(r=>r.kind!=='conn'&&(r.batch||'')===currentBatch);
   const used=hoseRecs.map(r=>Number(r.seq)).filter(n=>!isNaN(n)&&n>0);
   const nextSeq=used.length?Math.max(...used)+1:1;
   document.getElementById('inp-seq').value=nextSeq;
@@ -933,7 +1098,7 @@ document.getElementById('btn-sub').addEventListener('click',()=>{
   const note=document.getElementById('inp-note').value.trim();
   const seqRaw=document.getElementById('inp-seq').value.trim();
   const seq=seqRaw!==''?(isNaN(Number(seqRaw))?seqRaw:Number(seqRaw)):null;
-  const fittings=formFittings.map(f=>({shape:f.shape,ports:f.ports.map(p=>({...p})),qty:f.qty,material:f.material||'鐵',hex:f.hex,nut:f.nut,toVendor:f.toVendor,nutToVendor:f.nutToVendor}));
+  const fittings=formFittings.map(f=>({shape:f.shape,ports:f.ports.map(p=>({...p})),qty:f.qty,material:f.material||'鐵',hex:f.hex,nut:f.nut,note:f.note||'',toVendor:f.toVendor,nutToVendor:f.nutToVendor}));
   if(currentKind==='conn'){
     if(!fittings.filter(f=>f.shape).length){showToast('請至少新增一個接頭');return;}
     if(editId!==null){
@@ -941,7 +1106,8 @@ document.getElementById('btn-sub').addEventListener('click',()=>{
       if(r){r.kind='conn';r.fittings=fittings;r.note=note;delete r.seq;delete r.a;delete r.b;delete r.len;}
       setEditMode(false);
     }else{
-      records.push({id:nextId++,kind:'conn',fittings,note});
+      records.push({id:nextId++,kind:'conn',batch:currentBatch,fittings,note});
+      lastRecordSnapshot=JSON.parse(JSON.stringify(records[records.length-1]));
     }
     resetForm();renderTable();saveState();return;
   }
@@ -955,18 +1121,24 @@ document.getElementById('btn-sub').addEventListener('click',()=>{
     if(r){r.kind='hose';r.a={...csA};r.b={...csB};r.len=len;Object.assign(r,spec);r.qty=qty;r.material=material;r.brand=brand;r.note=note;r.vendor=vendor;r.fittings=fittings;r.seq=seq;}
     setEditMode(false);
   }else{
-    records.push({id:nextId++,kind:'hose',a:{...csA},b:{...csB},len,...spec,qty,material,brand,note,vendor,fittings,seq});
+    records.push({id:nextId++,kind:'hose',batch:currentBatch,a:{...csA},b:{...csB},len,...spec,qty,material,brand,note,vendor,fittings,seq});
     if(!sessionDefaultPressure&&spec.pressure)sessionDefaultPressure=spec.pressure;
     lastFormState={csA:{...csA},csB:{...csB},bore:spec.bore,layers:spec.layers,pressure:spec.pressure,material};
+    lastRecordSnapshot=JSON.parse(JSON.stringify(records[records.length-1]));
   }
   resetForm();renderTable();saveState();
+});
+document.getElementById('btn-load-last').addEventListener('click',()=>{
+  if(editId!=null||!lastRecordSnapshot)return;
+  applyRecordToForm(lastRecordSnapshot);
+  showToast('已帶入上一筆，請確認內容後送出');
 });
 document.getElementById('btn-cancel').addEventListener('click',()=>{resetForm();renderTable();});
 ['inp-len','inp-pressure','inp-qty','inp-note','inp-vendor','inp-seq'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('btn-sub').click();}));
 
 // ── 表格 ──────────────────────────────────────────────────────────
 function sortedRecs(){
-  const base=records.filter(r=>r.kind!=='conn');
+  const base=records.filter(r=>r.kind!=='conn'&&inView(r));
   if(!sortCol)return base;
   return base.sort((a,b)=>{
     let av,bv;
@@ -979,31 +1151,52 @@ function sortedRecs(){
     else if(sortCol==='qty'){av=a.qty;bv=b.qty;}
     else if(sortCol==='material'){av=a.material||'';bv=b.material||'';}
     else if(sortCol==='brand'){av=a.brand||'';bv=b.brand||'';}
+    else if(sortCol==='seq'){av=a.seq==null?'':a.seq;bv=b.seq==null?'':b.seq;}
     else if(sortCol==='note'){av=a.note||'';bv=b.note||'';}
     else{av=a.vendor||'';bv=b.vendor||'';}
     return(av<bv?-1:av>bv?1:0)*(sortDir==='asc'?1:-1);
   });
 }
+function formatSource(srcInfo,forExport){
+  if(srcInfo.type==='indep')return'獨立';
+  if(srcInfo.seq==null||srcInfo.seq==='')return'搭配軟管(未編號)';
+  const label=forExport?(srcInfo.batch?srcInfo.batch+'-'+srcInfo.seq:String(srcInfo.seq)):String(srcInfo.seq);
+  return'搭配軟管[編號 '+label+']';
+}
 function buildConnRows(){
   const rows=[];
-  const pushFit=(f,source,note,indep,recId)=>{
-    rows.push({spec:fittingSpec(f),qty:f.qty,material:f.material||'鐵',source,note,indep,recId,fit:f,vKey:'toVendor',checked:f.toVendor!==false});
+  const pushFit=(f,srcInfo,note,indep,recId)=>{
+    rows.push({spec:fittingSpec(f),qty:f.qty,material:f.material||'鐵',srcInfo,note,indep,recId,fit:f,vKey:'toVendor',checked:f.toVendor!==false});
     const nut=plugNutSpec(f);
-    if(nut)rows.push({spec:nut,qty:f.qty,material:f.material||'鐵',source,note,indep:false,nutRow:true,fit:f,vKey:'nutToVendor',checked:f.nutToVendor!==false});
+    if(nut)rows.push({spec:nut,qty:f.qty,material:f.material||'鐵',srcInfo,note,indep:false,nutRow:true,fit:f,vKey:'nutToVendor',checked:f.nutToVendor!==false});
   };
-  sortedRecs().forEach(r=>{(r.fittings||[]).filter(f=>f.shape).forEach(f=>pushFit(f,(r.seq!=null&&r.seq!==''?'搭配軟管[編號 '+r.seq+']':'搭配軟管(未編號)'),'',false));});
-  records.filter(r=>r.kind==='conn').forEach(r=>{(r.fittings||[]).filter(f=>f.shape).forEach(f=>pushFit(f,'獨立',r.note||'',true,r.id));});
+  sortedRecs().forEach(r=>{(r.fittings||[]).filter(f=>f.shape).forEach(f=>pushFit(f,{type:'hose',seq:r.seq,batch:r.batch},combineNotes(r.note,f.note),false));});
+  records.filter(r=>r.kind==='conn'&&inView(r)).forEach(r=>{(r.fittings||[]).filter(f=>f.shape).forEach(f=>pushFit(f,{type:'indep'},combineNotes(r.note,f.note),true,r.id));});
+  if(connSortCol){
+    rows.sort((a,b)=>{
+      let av,bv;
+      if(connSortCol==='qty'){av=a.qty;bv=b.qty;}
+      else if(connSortCol==='material'){av=a.material||'';bv=b.material||'';}
+      else if(connSortCol==='source'){av=formatSource(a.srcInfo,false);bv=formatSource(b.srcInfo,false);}
+      else if(connSortCol==='note'){av=a.note||'';bv=b.note||'';}
+      else{av=a.spec||'';bv=b.spec||'';}
+      return(av<bv?-1:av>bv?1:0)*(connSortDir==='asc'?1:-1);
+    });
+  }
   return rows;
 }
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function mkTd(html,cls,style){const td=document.createElement('td');if(cls)td.className=cls;if(style)td.style.cssText=style;td.innerHTML=html;return td;}
 
 function renderTable(){
-  updateMainCount();
+  updateMainCount();updateLoadLastBtn();
   const panel=document.getElementById('tbl-panel'),empty=document.getElementById('empty-msg');
   if(!records.length){panel.style.display='none';empty.style.display='block';return;}
   panel.style.display='block';empty.style.display='none';
+  updateBatchNav();
   COLS.forEach(col=>{const si=document.getElementById('si-'+col.key);if(si)si.textContent=(col.sortCol&&sortCol===col.sortCol)?(sortDir==='asc'?' ↑':' ↓'):'';});
+  CONN_COLS.forEach(col=>{const si=document.getElementById('csi-'+col.key);if(si)si.textContent=(col.sortCol&&connSortCol===col.sortCol)?(connSortDir==='asc'?' ↑':' ↓'):'';});
+  const ro=isViewReadOnly();
   const hoses=sortedRecs();
 
   const htb=document.getElementById('hose-tbody');htb.innerHTML='';
@@ -1019,7 +1212,7 @@ function renderTable(){
     const vcb=document.createElement('input');vcb.type='checkbox';vcb.checked=r.toVendor!==false;
     vcb.addEventListener('change',e=>{r.toVendor=e.target.checked;saveState();});
     vtd.appendChild(vcb);tr.appendChild(vtd);
-    tr.appendChild(mkTd(i+1,'','text-align:center;font-size:12px;color:var(--tt)'));
+    tr.appendChild(mkTd(r.seq!=null?`<span style="font-family:var(--fm);font-size:12px;font-weight:600;color:var(--ti)">${esc(String(r.seq))}</span>`:'<span style="color:var(--tt)">—</span>','','text-align:center'));
     tr.appendChild(mkTd(`<span class="mono" title="${esc(la)}">${esc(la)}</span>`));
     tr.appendChild(mkTd(`<span class="mono" title="${esc(lb)}">${esc(lb)}</span>`));
     tr.appendChild(mkTd(`${r.len}<span style="font-size:10px;color:var(--tt);margin-left:2px">mm</span>`,'num-c'));
@@ -1029,11 +1222,12 @@ function renderTable(){
     tr.appendChild(mkTd(r.qty||1,'ctr'));
     tr.appendChild(mkTd(esc(r.material||'鐵'),'ctr'));
     tr.appendChild(mkTd(esc(r.brand||'—'),'ctr'));
-    tr.appendChild(mkTd(r.seq!=null?`<span style="font-family:var(--fm);font-size:12px;font-weight:600;color:var(--ti)">${esc(String(r.seq))}</span>`:'<span style="color:var(--tt)">—</span>','','text-align:center'));
     tr.appendChild(mkTd(r.note?`<span class="note-c" title="${esc(r.note)}">${esc(r.note)}</span>`:'<span style="color:var(--tt)">—</span>'));
     tr.appendChild(mkTd(r.vendor?`<span class="note-c" title="${esc(r.vendor)}">${esc(r.vendor)}</span>`:'<span style="color:var(--tt)">—</span>'));
     const ops=document.createElement('td');ops.style.cssText='white-space:nowrap;padding:4px 6px';
-    ops.innerHTML=`<div class="act-btns"><button class="btn-ed ed-btn" data-id="${r.id}" title="編輯">✏</button><button class="btn-dl dl-btn" data-id="${r.id}" title="刪除">✕</button></div>`;
+    ops.innerHTML=ro
+      ?`<div class="act-btns"><button class="btn-ed tpl-btn" data-id="${r.id}" title="以此筆為範本新增">⧉</button></div>`
+      :`<div class="act-btns"><button class="btn-ed ed-btn" data-id="${r.id}" title="編輯">✏</button><button class="btn-ed tpl-btn" data-id="${r.id}" title="以此筆為範本新增">⧉</button><button class="btn-dl dl-btn" data-id="${r.id}" title="刪除">✕</button></div>`;
     tr.appendChild(ops);htb.appendChild(tr);
   });
 
@@ -1053,11 +1247,13 @@ function renderTable(){
     tr.appendChild(mkTd(`<span class="mono" title="${esc(x.spec)}" style="max-width:none">${esc(x.spec)}</span>`));
     tr.appendChild(mkTd(x.qty,'ctr'));
     tr.appendChild(mkTd(esc(x.material),'ctr'));
-    tr.appendChild(mkTd(`<span class="src-tag${x.indep?' indep':''}">  ${esc(x.source)}</span>`,'','text-align:center'));
+    tr.appendChild(mkTd(`<span class="src-tag${x.indep?' indep':''}">  ${esc(formatSource(x.srcInfo,false))}</span>`,'','text-align:center'));
     tr.appendChild(mkTd(x.note?`<span class="note-c" title="${esc(x.note)}">${esc(x.note)}</span>`:'<span style="color:var(--tt)">—</span>'));
     const ops=document.createElement('td');ops.style.cssText='white-space:nowrap;padding:4px 6px';
     if(x.nutRow)ops.innerHTML='<span style="color:var(--tt);font-size:11px;white-space:normal;line-height:1.4">隨塞頭連動</span>';
-    else if(x.indep)ops.innerHTML=`<div class="act-btns"><button class="btn-ed ced-btn" data-id="${x.recId}" title="編輯">✏</button><button class="btn-dl cdl-btn" data-id="${x.recId}" title="刪除">✕</button></div>`;
+    else if(x.indep)ops.innerHTML=ro
+      ?`<div class="act-btns"><button class="btn-ed ctpl-btn" data-id="${x.recId}" title="以此筆為範本新增">⧉</button></div>`
+      :`<div class="act-btns"><button class="btn-ed ced-btn" data-id="${x.recId}" title="編輯">✏</button><button class="btn-ed ctpl-btn" data-id="${x.recId}" title="以此筆為範本新增">⧉</button><button class="btn-dl cdl-btn" data-id="${x.recId}" title="刪除">✕</button></div>`;
     else ops.innerHTML='<span style="color:var(--tt);font-size:11px;white-space:normal;line-height:1.4">編修需到軟管清單進行</span>';
     tr.appendChild(ops);ctb.appendChild(tr);
   });
@@ -1065,6 +1261,13 @@ function renderTable(){
   htb.querySelectorAll('.ed-btn').forEach(b=>b.addEventListener('click',()=>{
     const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;fillForm(r);setEditMode(true,r.id);renderTable();
     document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
+  }));
+  htb.querySelectorAll('.tpl-btn').forEach(b=>b.addEventListener('click',()=>{
+    if(editId!=null){showToast('請先完成目前編輯');return;}
+    const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
+    applyRecordToForm(r);renderTable();
+    document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
+    showToast('已帶入範本，請修改後新增');
   }));
   htb.querySelectorAll('.dl-btn').forEach(b=>b.addEventListener('click',()=>{
     const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
@@ -1077,6 +1280,13 @@ function renderTable(){
   ctb.querySelectorAll('.ced-btn').forEach(b=>b.addEventListener('click',()=>{
     const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;fillForm(r);setEditMode(true,r.id);renderTable();
     document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
+  }));
+  ctb.querySelectorAll('.ctpl-btn').forEach(b=>b.addEventListener('click',()=>{
+    if(editId!=null){showToast('請先完成目前編輯');return;}
+    const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
+    applyRecordToForm(r);renderTable();
+    document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
+    showToast('已帶入範本，請修改後新增');
   }));
   ctb.querySelectorAll('.cdl-btn').forEach(b=>b.addEventListener('click',()=>{
     const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
@@ -1110,15 +1320,13 @@ function showConfirm(msg,onConfirm,okText,cancelText){
 }
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
 
-// ── 清空所有數據 ──────────────────────────────────────────────────
-document.getElementById('btn-clear-all').addEventListener('click',()=>{
-  showConfirm('確定要清空所有紀錄嗎？\n\n確認後仍需要第二次確認。',()=>{
-    showConfirm('⚠️ 最後確認\n\n所有紀錄將被永久清除且無法恢復。\n確定要繼續嗎？',()=>{
-      records=[];nextId=1;sessionDefaultPressure='';lastFormState=null;
-      document.getElementById('inp-project').value='';
-      saveState();resetForm();renderTable();showToast('✓ 已清空所有紀錄');
-    },'確定清空');
-  },'繼續');
+// ── 清空目前批次（僅軟管／接頭清單，不影響其他需求／備忘）───────────
+document.getElementById('btn-clear-batch').addEventListener('click',()=>{
+  showConfirm(`確定要清空目前批次（${currentBatch}）的軟管／接頭紀錄嗎？\n\n此操作無法復原，其他批次資料不受影響。`,()=>{
+    records=records.filter(r=>(r.batch||'')!==currentBatch);
+    sessionDefaultPressure='';lastFormState=null;lastRecordSnapshot=null;
+    saveState();resetForm();renderTable();updateBatchNav();showToast('✓ 已清空目前批次');
+  },'確定清空');
 });
 
 // ── Excel 匯出 ────────────────────────────────────────────────────
@@ -1128,19 +1336,19 @@ function cellDateStr(){const d=new Date();return d.getFullYear()+'/'+String(d.ge
 function fitInline(r){return(r.fittings||[]).filter(f=>f.shape).map(f=>fittingSpec(f)+' ×'+f.qty).join('\n');}
 function aoaHoseFull(){
   const head=['項次','A端','B端','長度(mm)','管徑','層數','耐壓(BAR)','數量','端頭材質','廠牌','編號','位置/功用/備註','說明(給廠商)'];
-  return[head,...sortedRecs().map((r,i)=>[i+1,buildLabel(r.a),buildLabel(r.b),r.len,r.bore||'',r.layers?r.layers+'層':'',r.pressure||'',r.qty||1,r.material||'鐵',r.brand||'-',r.seq!=null?r.seq:'',r.note||'',r.vendor||''])];
+  return[head,...sortedRecs().map((r,i)=>[i+1,buildLabel(r.a),buildLabel(r.b),r.len,r.bore||'',r.layers?r.layers+'層':'',r.pressure||'',r.qty||1,r.material||'鐵',r.brand||'-',seqLabel(r),r.note||'',r.vendor||''])];
 }
 function aoaHoseVendor(recs){
   recs=recs||sortedRecs();
   const head=['編號','A端','B端','長度(mm)','管徑','層數','耐壓(BAR)','端頭材質','廠牌','說明(給廠商)','數量'];
-  const aoa=[head,...recs.map(r=>[r.seq!=null?r.seq:'',buildLabel(r.a),buildLabel(r.b),r.len,r.bore||'',r.layers?r.layers+'層':'',r.pressure||'',r.material||'鐵',r.brand||'-',r.vendor||'',r.qty||1])];
+  const aoa=[head,...recs.map(r=>[seqLabel(r),buildLabel(r.a),buildLabel(r.b),r.len,r.bore||'',r.layers?r.layers+'層':'',r.pressure||'',r.material||'鐵',r.brand||'-',r.vendor||'',r.qty||1])];
   const totalQty=recs.reduce((s,r)=>s+(r.qty||1),0);
   aoa.push([`合計筆數：${recs.length} 筆，軟管總數：${totalQty} 條`,...Array(head.length-1).fill('')]);
   return aoa;
 }
 function aoaConnFull(){
   const head=['規格','數量','材質','來源','備註'];
-  return[head,...buildConnRows().map(x=>[x.spec,x.qty,x.material,x.source,x.note||''])];
+  return[head,...buildConnRows().map(x=>[x.spec,x.qty,x.material,formatSource(x.srcInfo,true),x.note||''])];
 }
 function aoaConnVendor(rows){
   rows=rows||buildConnRows();
@@ -1167,7 +1375,7 @@ function toRichRuns(s,sz){
 async function dlStyledXlsx(listTitle,aoa,filename,includeProject=true,hasSummaryRow=false,opts={}){
   if(typeof ExcelJS==='undefined'){showToast('Excel 套件未載入（需連網）');return;}
   if(aoa.length<=1){showToast('清單為空，無法匯出');return;}
-  const wb=new ExcelJS.Workbook();wb.creator='HoseApp v4.0';
+  const wb=new ExcelJS.Workbook();wb.creator='HoseApp v5.1';
   const ws=wb.addWorksheet(listTitle);
   const nc=aoa[0].length;const dt=cellDateStr();
   const projName=(includeProject&&document.getElementById('inp-project')?.value.trim())||'';
@@ -1300,20 +1508,39 @@ document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',
 }));
 
 // ── 其他需求 ──────────────────────────────────────────────────────
+function sortedOthers(){
+  const base=others.slice();
+  if(!othSortCol)return base;
+  return base.sort((a,b)=>{
+    let av,bv;
+    if(othSortCol==='qty'){av=a.qty||0;bv=b.qty||0;}
+    else if(othSortCol==='spec'){av=a.spec||'';bv=b.spec||'';}
+    else if(othSortCol==='usage'){av=a.usage||'';bv=b.usage||'';}
+    else{av=a.name||'';bv=b.name||'';}
+    return(av<bv?-1:av>bv?1:0)*(othSortDir==='asc'?1:-1);
+  });
+}
 function renderOthers(){
   const panel=document.getElementById('oth-list-panel'),empty=document.getElementById('oth-empty');
   updateOthCount();
   if(!others.length){panel.style.display='none';empty.style.display='block';return;}
   panel.style.display='block';empty.style.display='none';
   const thead=document.getElementById('oth-thead');thead.innerHTML='';
-  ['項次','品名','數量','用途','選項'].forEach((h,i)=>{
-    const th=document.createElement('th');th.innerHTML=`<div class="th-inner"${i===0||i===2||i===4?' style="justify-content:center"':''}>${h}</div>`;thead.appendChild(th);
+  const othCols=[{key:null,label:'項次',c:true},{key:'name',label:'品名'},{key:'spec',label:'規格'},{key:'qty',label:'數量',c:true},{key:'usage',label:'用途'},{key:null,label:'選項',c:true}];
+  othCols.forEach(col=>{
+    const th=document.createElement('th');
+    const inner=document.createElement('div');inner.className='th-inner';if(col.c)inner.style.justifyContent='center';
+    inner.appendChild(document.createTextNode(col.label+(col.key&&othSortCol===col.key?(othSortDir==='asc'?' ↑':' ↓'):'')));
+    th.appendChild(inner);
+    if(col.key){th.style.cursor='pointer';th.addEventListener('click',()=>{othSortDir=othSortCol===col.key?(othSortDir==='asc'?'desc':'asc'):'asc';othSortCol=col.key;renderOthers();});}
+    thead.appendChild(th);
   });
   const tbody=document.getElementById('oth-tbody');tbody.innerHTML='';
-  others.forEach((r,i)=>{
+  sortedOthers().forEach((r,i)=>{
     const tr=document.createElement('tr');
     tr.appendChild(mkTd(i+1,'ctr'));
     tr.appendChild(mkTd(esc(r.name||'')));
+    tr.appendChild(mkTd(esc(r.spec||'')));
     tr.appendChild(mkTd(r.qty||1,'ctr'));
     tr.appendChild(mkTd(esc(r.usage||'')));
     const ops=document.createElement('td');ops.style.cssText='white-space:nowrap;padding:4px 6px;text-align:center';
@@ -1323,6 +1550,7 @@ function renderOthers(){
   tbody.querySelectorAll('.oth-ed-btn').forEach(b=>b.addEventListener('click',()=>{
     const r=others.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
     document.getElementById('oth-name').value=r.name||'';
+    document.getElementById('oth-spec').value=r.spec||'';
     document.getElementById('oth-qty').value=r.qty||1;
     document.getElementById('oth-usage').value=r.usage||'';
     othEditId=r.id;
@@ -1337,7 +1565,7 @@ function renderOthers(){
   }));
 }
 function othResetForm(){
-  document.getElementById('oth-name').value='';document.getElementById('oth-qty').value=1;document.getElementById('oth-usage').value='';
+  document.getElementById('oth-name').value='';document.getElementById('oth-spec').value='';document.getElementById('oth-qty').value=1;document.getElementById('oth-usage').value='';
   othEditId=null;
   const fp=document.getElementById('others-form-panel');fp.classList.replace('mode-edit','mode-new');
   const badge=document.getElementById('others-mode-badge');badge.textContent='新增';badge.className='mbadge mb-new';
@@ -1346,12 +1574,13 @@ function othResetForm(){
 }
 document.getElementById('oth-sub').addEventListener('click',()=>{
   const name=document.getElementById('oth-name').value.trim();
+  const spec=document.getElementById('oth-spec').value.trim();
   const qty=Math.max(1,parseInt(document.getElementById('oth-qty').value)||1);
   const usage=document.getElementById('oth-usage').value.trim();
   if(!name){document.getElementById('oth-name').focus();showToast('請填寫品名');return;}
   if(othEditId!==null){
-    const r=others.find(x=>x.id===othEditId);if(r){r.name=name;r.qty=qty;r.usage=usage;}
-  }else{others.push({id:nextOthId++,name,qty,usage});}
+    const r=others.find(x=>x.id===othEditId);if(r){r.name=name;r.spec=spec;r.qty=qty;r.usage=usage;}
+  }else{others.push({id:nextOthId++,name,spec,qty,usage});}
   othResetForm();renderOthers();saveState();
 });
 document.getElementById('oth-cancel').addEventListener('click',()=>othResetForm());
@@ -1362,22 +1591,34 @@ document.getElementById('oth-x-full').addEventListener('click',async()=>{
   if(!others.length){showToast('清單為空');return;}
   const proj=document.getElementById('inp-project').value.trim();
   const fn=(proj?proj+' ':'')+dateTimeStr()+' 其他需求清單.xlsx';
-  const aoa=[['品名','數量','用途'],...others.map(r=>[r.name||'',r.qty||1,r.usage||''])];
+  const aoa=[['品名','規格','數量','用途'],...sortedOthers().map(r=>[r.name||'',r.spec||'',r.qty||1,r.usage||''])];
   try{await dlStyledXlsx('其他需求清單',aoa,fn,true,false);}catch(e){showToast('匯出失敗');}
 });
 
 // ── 備忘 ──────────────────────────────────────────────────────────
+function sortedMemos(){
+  const base=memos.slice();
+  if(memSortCol==='content')return base.sort((a,b)=>{const av=a.content||'',bv=b.content||'';return(av<bv?-1:av>bv?1:0)*(memSortDir==='asc'?1:-1);});
+  if(memSortCol==='idx')return memSortDir==='asc'?base:base.slice().reverse();
+  return base;
+}
 function renderMemos(){
   const panel=document.getElementById('mem-list-panel'),empty=document.getElementById('mem-empty');
   updateMemCount();
   if(!memos.length){panel.style.display='none';empty.style.display='block';return;}
   panel.style.display='block';empty.style.display='none';
   const thead=document.getElementById('mem-thead');thead.innerHTML='';
-  ['項次','內容','選項'].forEach((h,i)=>{
-    const th=document.createElement('th');th.innerHTML=`<div class="th-inner"${i===0||i===2?' style="justify-content:center"':''}>${h}</div>`;thead.appendChild(th);
+  const memCols=[{key:'idx',label:'項次',c:true},{key:'content',label:'內容'},{key:null,label:'選項',c:true}];
+  memCols.forEach(col=>{
+    const th=document.createElement('th');
+    const inner=document.createElement('div');inner.className='th-inner';if(col.c)inner.style.justifyContent='center';
+    inner.appendChild(document.createTextNode(col.label+(col.key&&memSortCol===col.key?(memSortDir==='asc'?' ↑':' ↓'):'')));
+    th.appendChild(inner);
+    if(col.key){th.style.cursor='pointer';th.addEventListener('click',()=>{memSortDir=memSortCol===col.key?(memSortDir==='asc'?'desc':'asc'):'asc';memSortCol=col.key;renderMemos();});}
+    thead.appendChild(th);
   });
   const tbody=document.getElementById('mem-tbody');tbody.innerHTML='';
-  memos.forEach((r,i)=>{
+  sortedMemos().forEach((r,i)=>{
     const tr=document.createElement('tr');
     tr.appendChild(mkTd(i+1,'ctr'));
     tr.appendChild(mkTd(`<span style="white-space:pre-wrap;font-size:13px">${esc(r.content||'')}</span>`));
@@ -1423,13 +1664,14 @@ document.getElementById('mem-x-full').addEventListener('click',async()=>{
   if(!memos.length){showToast('清單為空');return;}
   const proj=document.getElementById('inp-project').value.trim();
   const fn=(proj?proj+' ':'')+dateTimeStr()+' 備忘清單.xlsx';
-  const aoa=[['內容'],...memos.map(r=>[r.content||''])];
+  const aoa=[['內容'],...sortedMemos().map(r=>[r.content||''])];
   try{await dlStyledXlsx('備忘清單',aoa,fn,true,false);}catch(e){showToast('匯出失敗');}
 });
 
 renderTable();
 renderOthers();
 renderMemos();
+runDailyStartupCheck();
 </script>
 </body>
 </html>
