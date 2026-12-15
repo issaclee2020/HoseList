@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- Version: v5.14 - Issac - 2026-12-15 -->
+<!-- Version: v5.16 - Issac - 2026-12-16 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>現場需求紀錄 v5.14</title>
+<title>現場需求紀錄 v5.16</title>
 <style>
 :root{
   --fs:system-ui,-apple-system,sans-serif;--fm:'Menlo','Consolas',monospace;
@@ -91,6 +91,8 @@ td{padding:3px 6px;border-bottom:1px solid var(--bt);vertical-align:middle;white
 tr:last-child td{border-bottom:none}
 tr:hover td{background:var(--bs)}
 tr.hl td{background:var(--bi)!important}
+#hose-table th:last-child,#conn-table th:last-child{position:sticky;right:0;z-index:1;box-shadow:-3px 0 4px rgba(0,0,0,.08)}
+#hose-table td:last-child:not([colspan]),#conn-table td:last-child:not([colspan]){position:sticky;right:0;background:var(--bp);box-shadow:-3px 0 4px rgba(0,0,0,.08)} /* v5.15：手機不用滑到最右就能編輯／刪除 */
 .mono{font-family:var(--fm);font-size:12px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ti);font-weight:500}
 .num-c{text-align:right;font-family:var(--fm);font-weight:600;font-size:14px;white-space:nowrap}
 .ctr{text-align:center;font-family:var(--fm);font-weight:600;font-size:13px}
@@ -120,7 +122,7 @@ tr.hl td{background:var(--bi)!important}
 <div id="app">
 <header>
   <h1>現場需求紀錄</h1>
-  <span>v5.14</span>
+  <span>v5.16</span>
 </header>
 
 <div style="display:flex;align-items:center;gap:8px;margin-bottom:0.75rem;flex-wrap:wrap">
@@ -309,7 +311,7 @@ tr.hl td{background:var(--bi)!important}
     <div class="export-row">
       <button class="btn" id="oth-x-full" style="color:#16a34a;border-color:#16a34a">⬇ 其他需求清單保存</button>
     </div>
-    <div class="danger-zone"><button class="btn danger" id="oth-clear">✕ 清空其他需求</button></div>
+    <div class="danger-zone"><button class="btn danger" id="oth-clear">✕ 清空全部其他需求（所有專案）</button></div>
   </div>
   <div id="oth-empty" class="empty">尚無其他需求紀錄</div>
 </div>
@@ -336,7 +338,7 @@ tr.hl td{background:var(--bi)!important}
     <div class="export-row">
       <button class="btn" id="mem-x-full" style="color:#16a34a;border-color:#16a34a">⬇ 備忘清單保存</button>
     </div>
-    <div class="danger-zone"><button class="btn danger" id="mem-clear">✕ 清空備忘</button></div>
+    <div class="danger-zone"><button class="btn danger" id="mem-clear">✕ 清空全部備忘（所有專案）</button></div>
   </div>
   <div id="mem-empty" class="empty">尚無備忘紀錄</div>
 </div>
@@ -700,7 +702,7 @@ function buildFitCard(f,idx){
   },'選擇外型...');
   shapeSel.style.flex='1';
   const del=document.createElement('button');del.type='button';del.className='btn-dl';del.style.cssText='flex:0 0 auto;padding:5px 10px;font-size:15px';del.textContent='✕';del.title='刪除接頭';
-  del.addEventListener('click',()=>{formFittings.splice(idx,1);renderFittingsForm();});
+  del.addEventListener('click',()=>{const rm=()=>{formFittings.splice(idx,1);renderFittingsForm();};if(!f.shape){rm();return;}showConfirm('確定刪除這個接頭？\n'+fittingSpec(f),rm,'確定刪除');}); // v5.15：已選外型才確認
   top.appendChild(shapeSel);top.appendChild(del);card.appendChild(top);
   if(f.shape&&SHAPES_CONFIG[f.shape]){
     const portLabels=SHAPES_CONFIG[f.shape].ports;
@@ -960,12 +962,12 @@ function runDailyStartupCheck(){
   showStartupChoice(projName||'(未命名專案)');
 }
 // 手動「新增專案」：不受「一天只問一次」限制，隨時可用，不刪除任何資料
-document.getElementById('btn-new-project').addEventListener('click',()=>{
+document.getElementById('btn-new-project').addEventListener('click',()=>guardUnsaved(()=>{
   showPromptInput('請輸入新專案名稱\n\n（不會刪除舊專案的資料，之後可用批次下拉或箭頭切回查看）','專案名稱',(name)=>{
     switchToProject(name);
     showToast('✓ 已建立新專案：'+name);
   },'建立新專案');
-});
+}));
 function updateLoadLastBtn(){
   const b=document.getElementById('btn-load-last');if(!b)return;
   b.disabled=!lastRecordSnapshot||editId!=null;
@@ -1077,13 +1079,13 @@ document.getElementById('conn-note').addEventListener('input',e=>{connListNote=e
 updateBatchNav();
 document.getElementById('btn-batch-prev').addEventListener('click',()=>{
   const list=knownBatches();const idx=list.indexOf(currentBatch);
-  if(idx>0)jumpToBatch(list[idx-1]);
+  if(idx>0)guardUnsaved(()=>jumpToBatch(list[idx-1]));
 });
 document.getElementById('btn-batch-next').addEventListener('click',()=>{
   const list=knownBatches();const idx=list.indexOf(currentBatch);
-  if(idx>=0&&idx<list.length-1)jumpToBatch(list[idx+1]);
+  if(idx>=0&&idx<list.length-1)guardUnsaved(()=>jumpToBatch(list[idx+1]));
 });
-document.getElementById('inp-batch').addEventListener('change',e=>{jumpToBatch(e.target.value);});
+document.getElementById('inp-batch').addEventListener('change',e=>{const t=e.target.value;e.target.value=currentBatch;guardUnsaved(()=>jumpToBatch(t));});
 // 初始化編號預設值（僅計本批）
 document.getElementById('inp-seq').value=nextSeqForView();
 
@@ -1148,7 +1150,25 @@ function setEditMode(on,id){
   updateLoadLastBtn();
 }
 function fillForm(r){loadRecordIntoForm(r,false);}
-function resetForm(){
+function formIsDirty(){ // v5.15：表單有未加到清單／未儲存的內容
+  if(editId!=null)return true;
+  const v=id=>(document.getElementById(id).value||'').trim();
+  if(currentKind==='hose'&&(v('inp-len')||v('inp-vendor')))return true;
+  if(v('inp-note'))return true;
+  return formFittings.some(f=>f.shape);
+}
+function guardUnsaved(go){
+  if(!formIsDirty()){go();return;}
+  showConfirm(editId!=null?'正在編輯的內容還沒儲存，繼續的話會放棄這些修改，確定嗎？':'表單裡有還沒加到清單的內容，繼續的話會清空，確定嗎？',go,'放棄並繼續');
+}
+function startEdit(r){
+  if(editId===r.id)return;
+  guardUnsaved(()=>requireAwayConfirm('編輯',()=>{
+    fillForm(r);setEditMode(true,r.id);renderTable();
+    document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
+  }));
+}
+function resetForm(keepKind){
   if(lastFormState){
     Object.assign(csA,lastFormState.csA);Object.assign(csB,lastFormState.csB);
     skipBoreUpdate=true;buildConn('mntA',csA,'pvA');buildConn('mntB',csB,'pvB');skipBoreUpdate=false;
@@ -1168,7 +1188,7 @@ function resetForm(){
   document.getElementById('inp-note').value='';
   document.getElementById('inp-vendor').value='';
   document.getElementById('inp-seq').value=nextSeqForView();
-  formFittings=[];renderFittingsForm();setEditMode(false,null);setKind('hose');
+  formFittings=[];renderFittingsForm();setEditMode(false,null);setKind(keepKind?currentKind:'hose');
 }
 document.getElementById('btn-sub').addEventListener('click',()=>{
   const note=document.getElementById('inp-note').value.trim();
@@ -1176,6 +1196,7 @@ document.getElementById('btn-sub').addEventListener('click',()=>{
   const seq=seqRaw!==''?(isNaN(Number(seqRaw))?seqRaw:Number(seqRaw)):null;
   const fittings=formFittings.map(f=>({shape:f.shape,ports:f.ports.map(p=>({...p})),qty:f.qty,material:f.material||'鐵',hex:f.hex,nut:f.nut,note:f.note||'',toVendor:f.toVendor,nutToVendor:f.nutToVendor}));
   const doSubmit=()=>{
+    const wasEdit=editId!==null;
     if(currentKind==='conn'){
       if(!fittings.filter(f=>f.shape).length){showToast('請至少新增一個接頭');return;}
       if(editId!==null){
@@ -1186,9 +1207,9 @@ document.getElementById('btn-sub').addEventListener('click',()=>{
         records.push({id:nextId++,kind:'conn',batch:currentBatch,project:curProjectName(),createdDate:todayDateStr(),fittings,note});
         lastRecordSnapshot=JSON.parse(JSON.stringify(records[records.length-1]));
       }
-      resetForm();renderTable();saveState();return;
+      resetForm(true);renderTable();saveState();showToast(wasEdit?'✓ 已儲存修改':'✓ 已加到接頭清單');return;
     }
-    const len=parseInt(document.getElementById('inp-len').value);if(!len||len<=0){document.getElementById('inp-len').focus();return;}
+    const len=parseInt(document.getElementById('inp-len').value);if(!len||len<=0){document.getElementById('inp-len').focus();showToast('請填寫長度（mm）');return;}
     const qty=Math.max(1,parseInt(document.getElementById('inp-qty').value)||1);
     const material=document.getElementById('inp-material').value||'鐵';
     const brand=document.getElementById('inp-brand').value||'-';
@@ -1203,17 +1224,18 @@ document.getElementById('btn-sub').addEventListener('click',()=>{
       lastFormState={csA:{...csA},csB:{...csB},bore:spec.bore,layers:spec.layers,pressure:spec.pressure,material};
       lastRecordSnapshot=JSON.parse(JSON.stringify(records[records.length-1]));
     }
-    resetForm();renderTable();saveState();
+    resetForm();renderTable();saveState();showToast(wasEdit?'✓ 已儲存修改':'✓ 已加到清單（編號 '+(seq??'—')+'）');
   };
   if(editId===null)requireAwayConfirm('新增',doSubmit);else doSubmit();
 });
 document.getElementById('btn-load-last').addEventListener('click',()=>{
   if(editId!=null||!lastRecordSnapshot)return;
-  applyRecordToForm(lastRecordSnapshot);
-  showToast('已帶入上一筆，請確認內容後送出');
+  guardUnsaved(()=>{applyRecordToForm(lastRecordSnapshot);
+  showToast('已帶入上一筆，請確認內容後送出');});
 });
 document.getElementById('btn-cancel').addEventListener('click',()=>{resetForm();renderTable();});
-['inp-len','inp-pressure','inp-qty','inp-note','inp-vendor','inp-seq'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('btn-sub').click();}));
+// v5.16：按鍵盤完成／Enter 不送出（避免接頭還沒填就送出），只收起鍵盤；送出一律按「加到清單」
+['inp-len','inp-pressure','inp-qty','inp-note','inp-vendor','inp-seq'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();}}));
 
 // ── 表格 ──────────────────────────────────────────────────────────
 function sortedRecs(){
@@ -1334,17 +1356,14 @@ function renderTable(){
 
   htb.querySelectorAll('.ed-btn').forEach(b=>b.addEventListener('click',()=>{
     const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
-    requireAwayConfirm('編輯',()=>{
-      fillForm(r);setEditMode(true,r.id);renderTable();
-      document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
-    });
+    startEdit(r);
   }));
   htb.querySelectorAll('.tpl-btn').forEach(b=>b.addEventListener('click',()=>{
     if(editId!=null){showToast('請先完成目前編輯');return;}
     const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
-    applyRecordToForm(r);renderTable();
+    guardUnsaved(()=>{applyRecordToForm(r);renderTable();
     document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
-    showToast('已帶入範本，請修改後新增');
+    showToast('已帶入範本，請修改後新增');});
   }));
   htb.querySelectorAll('.dl-btn').forEach(b=>b.addEventListener('click',()=>{
     const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
@@ -1355,17 +1374,14 @@ function renderTable(){
 
   ctb.querySelectorAll('.ced-btn').forEach(b=>b.addEventListener('click',()=>{
     const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
-    requireAwayConfirm('編輯',()=>{
-      fillForm(r);setEditMode(true,r.id);renderTable();
-      document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
-    });
+    startEdit(r);
   }));
   ctb.querySelectorAll('.ctpl-btn').forEach(b=>b.addEventListener('click',()=>{
     if(editId!=null){showToast('請先完成目前編輯');return;}
     const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
-    applyRecordToForm(r);renderTable();
+    guardUnsaved(()=>{applyRecordToForm(r);renderTable();
     document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
-    showToast('已帶入範本，請修改後新增');
+    showToast('已帶入範本，請修改後新增');});
   }));
   ctb.querySelectorAll('.cdl-btn').forEach(b=>b.addEventListener('click',()=>{
     const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
@@ -1385,14 +1401,14 @@ function renderTable(){
 }
 
 // ── 確認框 / Toast ────────────────────────────────────────────────
-function showConfirm(msg,onConfirm,okText,cancelText){
+function showConfirm(msg,onConfirm,okText,cancelText,tone){ // tone='safe'：非危險操作，確定鈕用藍色
   okText=okText||'確定';cancelText=cancelText||'取消';
   const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem';
   const box=document.createElement('div');box.style.cssText='background:var(--bp);border-radius:12px;padding:1.25rem 1.5rem;max-width:320px;width:100%;box-shadow:0 8px 28px rgba(0,0,0,0.28)';
   const p=document.createElement('p');p.style.cssText='font-size:14px;color:var(--tp);line-height:1.6;margin-bottom:18px;white-space:pre-line';p.textContent=msg;
   const btns=document.createElement('div');btns.style.cssText='display:flex;gap:8px;justify-content:flex-end';
   const cancelBtn=document.createElement('button');cancelBtn.className='btn';cancelBtn.textContent=cancelText;cancelBtn.style.cssText='padding:7px 14px;font-size:14px';
-  const okBtn=document.createElement('button');okBtn.style.cssText='background:#b91c1c;color:#fff;border:none;border-radius:var(--rm);padding:7px 14px;font-size:14px;font-weight:500;cursor:pointer;font-family:var(--fs)';okBtn.textContent=okText;
+  const okBtn=document.createElement('button');okBtn.style.cssText='background:'+(tone==='safe'?'#1a4a6e':'#b91c1c')+';color:#fff;border:none;border-radius:var(--rm);padding:7px 14px;font-size:14px;font-weight:500;cursor:pointer;font-family:var(--fs)';okBtn.textContent=okText;
   cancelBtn.addEventListener('click',()=>ov.remove());okBtn.addEventListener('click',()=>{ov.remove();onConfirm();});
   ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
   btns.appendChild(cancelBtn);btns.appendChild(okBtn);box.appendChild(p);box.appendChild(btns);ov.appendChild(box);document.body.appendChild(ov);okBtn.focus();
@@ -1452,7 +1468,7 @@ function toRichRuns(s,sz){
 async function dlStyledXlsx(listTitle,aoa,filename,includeProject=true,hasSummaryRow=false,opts={}){
   if(typeof ExcelJS==='undefined'){showToast('Excel 套件未載入（需連網）');return;}
   if(aoa.length<=1){showToast('清單為空，無法匯出');return;}
-  const wb=new ExcelJS.Workbook();wb.creator='HoseApp v5.14';
+  const wb=new ExcelJS.Workbook();wb.creator='HoseApp v5.16';
   const ws=wb.addWorksheet(listTitle);
   const nc=aoa[0].length;const dt=cellDateStr();
   const projName=(includeProject&&document.getElementById('inp-project')?.value.trim())||'';
@@ -1533,7 +1549,7 @@ document.getElementById('btn-x-hose-full').addEventListener('click',async()=>{
     const proj=document.getElementById('inp-project')?.value.trim()||'';
     const fn=(proj?proj+' ':'')+dateTimeStr()+' 軟管清單.xlsx';
     try{await dlStyledXlsx('軟管清單',aoaHoseFull(),fn,true,false);}catch(e){showToast('匯出失敗');}
-  },'確認下載');
+  },'確認下載',undefined,'safe');
 });
 document.getElementById('btn-x-hose-vendor').addEventListener('click',()=>{
   const all=sortedRecs();
@@ -1549,7 +1565,7 @@ document.getElementById('btn-x-conn-full').addEventListener('click',async()=>{
     const proj=document.getElementById('inp-project')?.value.trim()||'';
     const fn=(proj?proj+' ':'')+dateTimeStr()+' 接頭清單.xlsx';
     try{await dlStyledXlsx('接頭清單',aoaConnFull(),fn,true,false);}catch(e){showToast('匯出失敗');}
-  },'確認下載');
+  },'確認下載',undefined,'safe');
 });
 document.getElementById('btn-x-conn-vendor').addEventListener('click',()=>{
   const all=buildConnRows();
@@ -1594,6 +1610,10 @@ function buildGlobalConnRows(){
   return rows;
 }
 function jumpToHoseRecord(r){
+  if(editId===r.id){switchTab('main');return;}
+  guardUnsaved(()=>jumpToHoseRecordNow(r));
+}
+function jumpToHoseRecordNow(r){
   const targetBatch=r.batch||'';
   const doJump=()=>{
     switchTab('main');
@@ -1805,7 +1825,7 @@ document.getElementById('oth-sub').addEventListener('click',()=>{
 });
 document.getElementById('oth-cancel').addEventListener('click',()=>othResetForm());
 document.getElementById('oth-clear').addEventListener('click',()=>{
-  showConfirm('確定清空所有其他需求？',()=>{others=[];nextOthId=1;othResetForm();renderOthers();saveState();showToast('✓ 已清空');});
+  showConfirm('確定清空全部其他需求嗎？\n\n會清掉所有專案的其他需求，無法復原。',()=>{others=[];nextOthId=1;othResetForm();renderOthers();saveState();showToast('✓ 已清空');});
 });
 document.getElementById('oth-x-full').addEventListener('click',async()=>{
   if(!others.length){showToast('清單為空');return;}
@@ -1875,7 +1895,7 @@ document.getElementById('mem-sub').addEventListener('click',()=>{
 });
 document.getElementById('mem-cancel').addEventListener('click',()=>memResetForm());
 document.getElementById('mem-clear').addEventListener('click',()=>{
-  showConfirm('確定清空所有備忘？',()=>{memos=[];nextMemId=1;memResetForm();renderMemos();saveState();showToast('✓ 已清空');});
+  showConfirm('確定清空全部備忘嗎？\n\n會清掉所有專案的備忘，無法復原。',()=>{memos=[];nextMemId=1;memResetForm();renderMemos();saveState();showToast('✓ 已清空');});
 });
 document.getElementById('mem-x-full').addEventListener('click',async()=>{
   if(!memos.length){showToast('清單為空');return;}
