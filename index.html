@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- Version: v5.1 - Issac - 2026-09-21 -->
+<!-- Version: v5.14 - Issac - 2026-12-15 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>現場需求紀錄 v5.1</title>
+<title>現場需求紀錄 v5.14</title>
 <style>
 :root{
   --fs:system-ui,-apple-system,sans-serif;--fm:'Menlo','Consolas',monospace;
@@ -48,15 +48,16 @@ header span{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--tt);letter-
 .spec-item .ssel{min-width:0;width:100%}
 .btn{background:transparent;border:1.5px solid var(--bb);border-radius:var(--rm);padding:8px 16px;font-size:14px;cursor:pointer;color:var(--tp);display:inline-flex;align-items:center;gap:7px;font-family:var(--fs);white-space:nowrap;font-weight:500}
 .btn:hover{background:var(--bs)}.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:disabled:hover{background:transparent}
+.btn:disabled:active{transform:none}
 .btn.pri{background:#1a4a6e;color:#fff;border-color:#1a4a6e}.btn.pri:hover{background:#15405f}
 .btn.sm{padding:5px 10px;font-size:13px}
 .btn.add-fit{border-style:dashed;color:var(--ti);border-color:var(--ti)}
 .btn.danger{color:var(--td);border-color:var(--td)}.btn.danger:hover{background:#fef2f2}
-.btn-cp{background:transparent;border:1.5px solid var(--bb);border-radius:var(--rm);padding:4px 9px;font-size:15px;font-weight:500;cursor:pointer;font-family:var(--fs);color:var(--ts);display:inline-flex;align-items:center;gap:4px}
+.btn-cp,.btn-ed,.btn-dl{background:transparent;border:1.5px solid var(--bb);border-radius:var(--rm);padding:4px 9px;font-size:15px;font-weight:500;cursor:pointer;font-family:var(--fs);color:var(--ts);display:inline-flex;align-items:center;gap:4px}
 .btn-cp:hover{background:#e8f4fd;border-color:#1a5c8a;color:#1a5c8a}
-.btn-ed{background:transparent;border:1.5px solid var(--bb);border-radius:var(--rm);padding:4px 9px;font-size:15px;font-weight:500;cursor:pointer;font-family:var(--fs);color:var(--ts);display:inline-flex;align-items:center;gap:4px}
 .btn-ed:hover{background:#fff7e6;border-color:#b45309;color:#b45309}
-.btn-dl{background:transparent;border:1.5px solid var(--bb);border-radius:var(--rm);padding:4px 9px;font-size:15px;font-weight:500;cursor:pointer;font-family:var(--fs);color:var(--ts);display:inline-flex;align-items:center;gap:4px}
 .btn-dl:hover{background:#fef2f2;border-color:#b91c1c;color:#b91c1c}
 .act-btns{display:flex;gap:4px;flex-wrap:nowrap}
 .add-inp-row{display:none;gap:4px;margin-top:6px;align-items:center}
@@ -119,17 +120,38 @@ tr.hl td{background:var(--bi)!important}
 <div id="app">
 <header>
   <h1>現場需求紀錄</h1>
-  <span>v5.1</span>
+  <span>v5.14</span>
 </header>
 
 <div style="display:flex;align-items:center;gap:8px;margin-bottom:0.75rem;flex-wrap:wrap">
   <label style="font-size:13px;font-weight:500;color:var(--ts);white-space:nowrap;flex:0 0 auto">專案名稱</label>
   <input type="text" id="inp-project" class="inp-b" placeholder="輸入專案名稱" autocomplete="off" style="max-width:400px;flex:1 1 160px;min-width:120px">
+  <button class="btn sm" id="btn-new-project" type="button" title="新增專案（不刪除舊資料，隨時可用）">🆕 新增專案</button>
   <label style="font-size:13px;font-weight:500;color:var(--ts);white-space:nowrap;flex:0 0 auto">批次</label>
   <button class="btn sm" id="btn-batch-prev" type="button" title="上一批" style="padding:6px 9px">◀</button>
-  <input type="text" id="inp-batch" class="inp-b" readonly style="width:82px;flex:0 0 auto;text-align:center;cursor:default">
+  <select id="inp-batch" class="ssel" style="flex:0 0 150px;width:150px;min-width:150px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></select>
   <button class="btn sm" id="btn-batch-next" type="button" title="下一批" style="padding:6px 9px">▶</button>
-  <span id="batch-view-hint" style="font-size:12px;color:var(--tt);display:none">瀏覽中</span>
+</div>
+
+<div class="panel" id="search-panel" style="padding:0.6rem 0.8rem;margin-bottom:0.75rem">
+  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+    <input type="text" id="srch-kw" class="inp-b" placeholder="搜尋：編號／規格／備註／品名／內容…" autocomplete="off" style="flex:1 1 200px;min-width:140px">
+    <select id="srch-type" class="ssel" style="flex:0 1 110px">
+      <option value="all">全部</option>
+      <option value="hose">軟管</option>
+      <option value="conn">接頭</option>
+      <option value="todo">待辦</option>
+    </select>
+    <button class="btn sm" id="srch-toggle-date" type="button">📅 日期</button>
+    <button class="btn sm" id="srch-clear" type="button">✕ 清除</button>
+  </div>
+  <div id="srch-date-row" style="display:none;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+    <span class="lbl" style="margin-bottom:0">從</span>
+    <input type="date" id="srch-from" class="inp-b" style="flex:0 1 160px">
+    <span class="lbl" style="margin-bottom:0">到</span>
+    <input type="date" id="srch-to" class="inp-b" style="flex:0 1 160px">
+  </div>
+  <div id="srch-results" style="display:none;margin-top:10px"></div>
 </div>
 
 <nav class="tab-nav">
@@ -353,7 +375,7 @@ const BALL_EYE_SIZES_BY_NORM={
 };
 const BALL_EYE_NORMS=Object.keys(BALL_EYE_SIZES_BY_NORM);
 function ballEyeE1Out(sz){return String(sz||'').trim();}
-// 端口規範限制：直接頭/90度 端1∈{PT,公制,G} → 端2限{PT,鋼管頭,TH}；BANJO 端1限{PT,公制,G}、端2限{鋼管頭,TH}
+// 端口規範限制：直接頭/90度 端1∈{PT,公制,G} → 端2限{PT,鋼管頭,TH}；BANJO 端1限{公制,G}、端2限{鋼管頭,TH}
 const THREAD_SET=['PT_Thread','Metric_Port','G_Thread']; // 判定用：螺紋型集合（PT 保留）
 const BANJO_E1_SPECS=['Metric_Port','G_Thread'];       // 變更2：BANJO 端1 規範（已刪 PT）
 function allowedSpecsFor(f,pi){
@@ -371,7 +393,7 @@ function allowedSpecsFor(f,pi){
 // ── 軟管接頭/管徑常數 ─────────────────────────────────────────────
 const TH_SZ=['1/8"','1/4"','3/8"','1/2"','3/4"','1"','1-1/4"','1-1/2"'];
 const ST_SZ=['6L','8L','10L','12L','15L','18L','22L','8S','10S','12S','14S','16S','20S','25S'];
-const BASE_TYPES=['母直','母90度','母45度'];
+const BASE_TYPES=['活動直','活動90度','活動45度'];
 const BORE_OPT=['1/4','3/8','1/2','5/8','3/4','1"','1-1/4','1-1/2','2"'];
 const BORE_LAYERS={'1/4':[1,2],'3/8':[1,2,4],'1/2':[1,2,4],'5/8':[1,2,4],'3/4':[1,2,4],'1"':[1,2,4],'1-1/4':[1,2,4],'1-1/2':[1,2,4],'2"':[1,2,4]};
 const BORE_MAP={
@@ -407,24 +429,34 @@ const CONN_COLS=[
 
 // ── 持久化 ────────────────────────────────────────────────────────
 const STORAGE_KEY='hose_measurement_v3';
+function refreshSearchIfOpen(){
+  const el=document.getElementById('srch-results');
+  if(el&&el.style.display!=='none'&&typeof runSearch==='function')runSearch();
+}
 function saveState(){
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify({
     records,nextId,custom,sessionDefaultPressure,sessionDefaultBrand,
     others,nextOthId,memos,nextMemId,hoseListNote,connListNote,
-    currentBatch,lastRecordSnapshot,lastVisitDate
+    currentBatch,homeBatch,homeProject,lastRecordSnapshot,lastVisitDate,dayBatchDate,dayBatchOrdinal,
+    projectName:document.getElementById('inp-project')?document.getElementById('inp-project').value:''
   }));}catch(e){showToast('⚠ 儲存失敗，本機空間可能已滿');}
+  refreshSearchIfOpen();
 }
 function loadState(){
   try{
     const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(!d)return;
+    if(d.projectName!==undefined){document.getElementById('inp-project').value=d.projectName;trackedProjectName=d.projectName;}
     if(Array.isArray(d.records)){
       records=d.records;
       records.forEach(r=>{
         if(!r.kind)r.kind='hose';
         if(r.batch===undefined)r.batch='';
+        if(r.project===undefined)r.project=(document.getElementById('inp-project').value||'').trim(); // v5.3 遷移：舊資料歸入目前專案
+        if(r.createdDate===undefined)r.createdDate=''; // v5.4 遷移：舊資料無建立日期，日期搜尋篩不到屬正常
         ['a','b'].forEach(k=>{
           const c=r[k];if(!c)return;
           if((c.cat==='TH'||c.cat==='鋼管頭')&&typeof c.type==='string'&&c.type.endsWith('頭'))c.type=c.type.slice(0,-1);
+          if(typeof c.type==='string'&&c.type.startsWith('母'))c.type='活動'+c.type.slice(1); // v5.13 遷移：軟管頭 母→活動
           if(c.cat==='TH'&&typeof c.sz==='string')c.sz=c.sz.replace('1 1/4"','1-1/4"').replace('1 1/2"','1-1/2"'); // D 遷移
         });
         (r.fittings||[]).forEach(f=>{
@@ -438,16 +470,20 @@ function loadState(){
       });
     }
     if(d.nextId)nextId=d.nextId;
-    if(d.custom){custom.THSz=d.custom.THSz||[];custom.STSz=d.custom.STSz||[];custom.types=d.custom.types||[];}
+    if(d.custom){custom.THSz=d.custom.THSz||[];custom.STSz=d.custom.STSz||[];custom.types=[...new Set((d.custom.types||[]).map(t=>typeof t==='string'&&t.startsWith('母')?'活動'+t.slice(1):t))].filter(t=>!BASE_TYPES.includes(t));}
     if(d.sessionDefaultPressure!==undefined)sessionDefaultPressure=d.sessionDefaultPressure;
     if(d.sessionDefaultBrand!==undefined)sessionDefaultBrand=d.sessionDefaultBrand;
-    if(Array.isArray(d.others)){others=d.others;others.forEach(r=>{if(r.spec===undefined)r.spec='';});}
+    if(Array.isArray(d.others)){others=d.others;others.forEach(r=>{if(r.spec===undefined)r.spec='';if(r.done===undefined)r.done=false;if(r.createdDate===undefined)r.createdDate='';});}
     if(d.nextOthId)nextOthId=d.nextOthId;
-    if(Array.isArray(d.memos))memos=d.memos;
+    if(Array.isArray(d.memos)){memos=d.memos;memos.forEach(r=>{if(r.done===undefined)r.done=false;if(r.createdDate===undefined)r.createdDate='';});}
     if(d.nextMemId)nextMemId=d.nextMemId;
     if(d.hoseListNote!==undefined)hoseListNote=d.hoseListNote;
     if(d.connListNote!==undefined)connListNote=d.connListNote;
     if(d.currentBatch)currentBatch=d.currentBatch;
+    if(d.homeBatch)homeBatch=d.homeBatch;
+    if(d.homeProject!==undefined)homeProject=d.homeProject;
+    if(d.dayBatchDate)dayBatchDate=d.dayBatchDate;
+    if(d.dayBatchOrdinal)dayBatchOrdinal=d.dayBatchOrdinal;
     if(d.lastRecordSnapshot)lastRecordSnapshot=d.lastRecordSnapshot;
     if(d.lastVisitDate)lastVisitDate=d.lastVisitDate;
   }catch(e){}
@@ -491,8 +527,8 @@ function mkSelWrap(opts,customArr,val,onchange,catKey){
   xBtn.addEventListener('click',()=>{aRow.style.display='none';aInp.value='';sel.value=prev;});
   wrap.appendChild(sel);wrap.appendChild(aRow);return{wrap,sel};
 }
-const csA={cat:'TH',sz:'1/4"',type:'母直',dir:'順向',spec:''};
-const csB={cat:'TH',sz:'1/4"',type:'母直',dir:'順向',spec:''};
+const csA={cat:'TH',sz:'1/4"',type:'活動直',dir:'順向',spec:''};
+const csB={cat:'TH',sz:'1/4"',type:'活動直',dir:'順向',spec:''};
 function syncBfromA(mountId){
   if(mountId!=='mntA')return;
   if(csA.cat==='其他'||csA.cat==='無壓接')return;
@@ -510,7 +546,7 @@ function buildConn(mountId,cs,pvId){
     cs.cat=e.target.value;
     if(cs.cat==='TH')cs.sz=TH_SZ[1];
     else if(cs.cat==='鋼管頭')cs.sz=ST_SZ[0];
-    else if(cs.cat==='其他'){cs.spec=cs.spec||'';cs.sz='';if(!cs.type)cs.type='母直';}
+    else if(cs.cat==='其他'){cs.spec=cs.spec||'';cs.sz='';if(!cs.type)cs.type='活動直';}
     buildConn(mountId,cs,pvId);syncBfromA(mountId);
   });
   row.appendChild(catSel);
@@ -520,7 +556,7 @@ function buildConn(mountId,cs,pvId){
     const mkTxt=(ph,val,on)=>{const i=document.createElement('input');i.type='text';i.className='inp-b';i.placeholder=ph;i.value=val||'';i.autocomplete='off';i.style.cssText='flex:1 1 auto;min-width:0;width:auto;padding:5px 8px;font-size:14px';i.addEventListener('input',e=>{on(e.target.value);updPv(cs,pvId);});return i;};
     row.appendChild(mkTxt('規範',cs.spec,v=>cs.spec=v));
     row.appendChild(mkTxt('尺寸',cs.sz,v=>cs.sz=v));
-    if(!cs.type)cs.type='母直';
+    if(!cs.type)cs.type='活動直';
     const typeCtrl=mkSelWrap(BASE_TYPES,custom.types,cs.type,v=>{cs.type=v;dirWrap.style.display=isDirect(v)?'none':'block';if(isDirect(v))cs.dir='順向';updPv(cs,pvId);},'type');
     const dirWrap=document.createElement('div');dirWrap.style.cssText='flex:1 1 auto;min-width:76px;display:'+(isDirect(cs.type)?'none':'block');
     const dirSel=document.createElement('select');dirSel.className='ssel';
@@ -623,17 +659,6 @@ function ballEyeStr(f){
   if(p2.spec==='Insert_Fitting'){tail='*插心 '+String(p2.size||'');}        // 變更5：端2 插心
   else{tail='*TH '+String(p2.size||'').replace(/"$/,'');}                    // 端2 TH公頭（沿用）
   return'魚眼接頭-'+ballEyeE1Out(p1.size)+'(含螺絲與墊圈)'+tail;
-}
-function fittingLabel(f){
-  if(!f.shape)return'(未完成)';
-  if(f.shape==='塞頭')return plugSpecStr(f)+' ×'+f.qty;
-  if(f.shape==='魚眼')return ballEyeStr(f)+' ×'+f.qty;
-  const portStrs=(f.ports||[]).filter(p=>p.spec).map(p=>{
-    const short=SHORT[p.spec]||p.spec;const sp=PORT_SPECS[p.spec];
-    const gender=(sp&&sp.genders&&p.gender)?p.gender:'';
-    return`${short}${p.size}${gender}`;
-  });
-  return`${f.shape}-${portStrs.join('*')} ×${f.qty}`;
 }
 function fittingSpec(f){
   if(!f.shape)return'(未完成)';
@@ -792,28 +817,92 @@ let lastRecordSnapshot=null;
 // ── 批次（v5.0／v5.1）────────────────────────────────────────────────
 function todayBatchCode(){const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');}
 function todayDateStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-let currentBatch=todayBatchCode(); // 永遠代表「今天」，新增紀錄一律歸入此批次
-let viewBatch=null; // null=瀏覽本批(=currentBatch)；其餘=瀏覽中的歷史批次代碼（純瀏覽，不影響新增歸屬）
+let dayBatchDate=todayDateStr(),dayBatchOrdinal=0; // v5.6：同一天可能有多個批次（不同專案切換），用流水號區分
+function nextBatchForToday(){
+  const d=todayDateStr();
+  if(dayBatchDate!==d){dayBatchDate=d;dayBatchOrdinal=0;}
+  dayBatchOrdinal++;
+  return todayBatchCode()+'-'+dayBatchOrdinal;
+}
+let currentBatch=todayBatchCode()+'-1'; // 目前「看/查」的批次：下拉切到哪就是哪，隨意瀏覽不受限
+let homeBatch=currentBatch; // 目前「開放中、還在進行」的批次：只在建立新批次時才會改變，瀏覽不影響它
+let homeProject=''; // homeBatch 所屬的專案名稱
+let awayConfirmed=false; // 本次停留在非 homeBatch 期間，是否已確認過可寫入（新增/編輯）
 let lastVisitDate=null;
+function curProjectName(){return document.getElementById('inp-project').value.trim();}
+let trackedProjectName=''; // 目前 currentBatch 所屬的專案名稱
+function handleProjectFieldChange(newName){
+  // 直接在欄位打字＝改名：同專案的所有批次一起改名（修正打錯字）；不清表單、不建新批次。
+  // v5.14：新名稱已是另一個既有專案時，先確認才合併；取消則還原欄位。
+  if(newName===trackedProjectName)return;
+  const oldName=trackedProjectName;
+  const apply=()=>{
+    records.forEach(r=>{if((r.project||'')===oldName)r.project=newName;});
+    if(homeProject===oldName)homeProject=newName;
+    trackedProjectName=newName;document.getElementById('inp-project').value=newName;
+    saveState();renderTable();updateBatchNav();
+  };
+  const exists=newName!==''&&records.some(r=>(r.project||'')===newName);
+  if(!exists){apply();return;}
+  document.getElementById('inp-project').value=oldName;saveState();
+  showConfirm(`專案「${newName}」已經存在。\n\n確定要把「${oldName||'(未命名)'}」的所有批次併入「${newName}」嗎？\n合併後無法自動分開。`,apply,'確定合併');
+}
+function switchToProject(name){
+  document.getElementById('inp-project').value=name;
+  currentBatch=nextBatchForToday();homeBatch=currentBatch;homeProject=name;awayConfirmed=false;trackedProjectName=name;
+  sessionDefaultPressure='';sessionDefaultBrand='-';lastFormState=null;lastRecordSnapshot=null;
+  saveState();resetForm();renderTable();updateBatchNav();
+}
 function knownBatches(){
   const s=new Set();
   records.forEach(r=>{if(r.batch!==undefined)s.add(r.batch);});
-  s.add(currentBatch);
+  s.add(currentBatch);s.add(homeBatch); // 目前批次即使還沒有任何資料，也不能因為切走就從清單消失
   return[...s].sort();
 }
-function updateBatchNav(){
-  document.getElementById('inp-batch').value=viewBatch==null?currentBatch:(viewBatch===''?'（舊資料）':viewBatch);
-  document.getElementById('batch-view-hint').style.display=viewBatch!=null?'inline':'none';
+function projectForBatch(batch){
+  if(batch===currentBatch)return trackedProjectName;
+  if(batch===homeBatch)return homeProject;
+  const r=records.find(x=>(x.batch||'')===batch);
+  return r?(r.project||''):'';
+}
+function populateBatchSelect(){
+  const sel=document.getElementById('inp-batch');if(!sel)return;
   const list=knownBatches();
-  const idx=list.indexOf(viewBatch==null?currentBatch:viewBatch);
+  sel.innerHTML=list.map(b=>{
+    const proj=projectForBatch(b);
+    const label=(b===''?'（舊資料）':b)+(proj?'｜'+proj:'')+(b===homeBatch?'（目前）':'');
+    return`<option value="${esc(b)}"${b===currentBatch?' selected':''}>${esc(label)}</option>`;
+  }).join('');
+}
+function jumpToBatch(batch){
+  // 純瀏覽：切到哪批就顯示哪批，不需確認；要新增/編輯時才會另外判斷是否需要二次確認
+  document.getElementById('inp-project').value=projectForBatch(batch);
+  trackedProjectName=projectForBatch(batch);
+  currentBatch=batch;awayConfirmed=false;
+  saveState();resetForm();renderTable();updateBatchNav();refreshSearchIfOpen();
+}
+function updateBatchNav(){
+  populateBatchSelect();
+  const list=knownBatches();
+  const idx=list.indexOf(currentBatch);
   document.getElementById('btn-batch-prev').disabled=idx<=0;
   document.getElementById('btn-batch-next').disabled=idx===-1||idx>=list.length-1;
 }
 function inView(r){
-  const target=viewBatch==null?currentBatch:viewBatch;
-  return(r.batch||'')===target;
+  return(r.batch||'')===currentBatch&&(r.project||'')===curProjectName();
 }
-function isViewReadOnly(){return viewBatch!=null;}
+function requireAwayConfirm(actionLabel,onConfirm){
+  if(currentBatch===homeBatch||awayConfirmed){onConfirm();return;}
+  showConfirm(`目前不是開放中的批次（開放中的是「${homeBatch}」），確定要在「${currentBatch}」${actionLabel}嗎？\n\n確認後仍需要第二次確認。`,()=>{
+    showConfirm(`⚠️ 再次確認\n\n即將${actionLabel}非開放中批次的資料，確定嗎？`,()=>{awayConfirmed=true;onConfirm();},'確定'+actionLabel);
+  },'繼續');
+}
+function confirmDanger(msg,onOk,okText){ // v5.14：刪除／清空；非開放中批次要再確認一次
+  showConfirm(msg,()=>{
+    if(currentBatch===homeBatch){onOk();return;}
+    showConfirm(`⚠️ 再次確認\n\n「${currentBatch}」不是開放中的批次（開放中的是「${homeBatch}」），${okText}後無法復原，確定嗎？`,onOk,okText);
+  },okText);
+}
 function seqLabel(r){return r.seq!=null?(r.batch?r.batch+'-'+r.seq:String(r.seq)):'';}
 function combineNotes(a,b){a=(a||'').trim();b=(b||'').trim();if(a&&b)return a+' / '+b;return a||b||'';}
 
@@ -833,33 +922,26 @@ function showPromptInput(msg,placeholder,onSubmit,okText,onBack){
   btns.appendChild(backBtn);btns.appendChild(okBtn);
   box.appendChild(p);box.appendChild(inp);box.appendChild(err);box.appendChild(btns);ov.appendChild(box);document.body.appendChild(ov);inp.focus();
 }
-function wipeAllData(){
-  records=[];nextId=1;sessionDefaultPressure='';lastFormState=null;lastRecordSnapshot=null;
-  others=[];nextOthId=1;memos=[];nextMemId=1;
+function startFreshDay(){
+  // 非破壞性：只清空表單／每日預設，絕不刪除已存的軟管／接頭／其他需求／備忘
+  lastVisitDate=todayDateStr();currentBatch=nextBatchForToday();homeBatch=currentBatch;homeProject=curProjectName();awayConfirmed=false;
+  trackedProjectName=curProjectName();
+  sessionDefaultPressure='';sessionDefaultBrand='-';lastFormState=null;lastRecordSnapshot=null;
+  saveState();resetForm();renderTable();updateBatchNav();
 }
 function showStartupChoice(projName){
   const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem';
   const box=document.createElement('div');box.style.cssText='background:var(--bp);border-radius:12px;padding:1.25rem 1.5rem;max-width:340px;width:100%;box-shadow:0 8px 28px rgba(0,0,0,0.28)';
-  const p=document.createElement('p');p.style.cssText='font-size:14px;color:var(--tp);line-height:1.6;margin-bottom:18px;white-space:pre-line';p.textContent=`現在清單是「${projName}」專案\n\n要繼續使用，還是新增專案？`;
+  const p=document.createElement('p');p.style.cssText='font-size:14px;color:var(--tp);line-height:1.6;margin-bottom:18px;white-space:pre-line';p.textContent=`現在清單是「${projName}」專案\n\n要繼續使用，還是新增專案？\n（新的一天會開新批次並清空輸入欄位；不會刪除任何已存資料）`;
   const btns=document.createElement('div');btns.style.cssText='display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap';
   const contBtn=document.createElement('button');contBtn.className='btn';contBtn.style.cssText='padding:7px 14px;font-size:14px';contBtn.textContent='繼續使用';
   const newBtn=document.createElement('button');newBtn.style.cssText='background:#1a4a6e;color:#fff;border:none;border-radius:var(--rm);padding:7px 14px;font-size:14px;font-weight:500;cursor:pointer;font-family:var(--fs)';newBtn.textContent='新增專案';
-  contBtn.addEventListener('click',()=>{
-    ov.remove();
-    lastVisitDate=todayDateStr();currentBatch=todayBatchCode();viewBatch=null;
-    saveState();resetForm();renderTable();updateBatchNav();
-    showConfirm('是否需要刪除現有紀錄？\n\n（軟管／接頭清單、其他需求、備忘將全部清空，此操作無法復原）',()=>{
-      wipeAllData();
-      saveState();resetForm();renderTable();renderOthers();renderMemos();updateBatchNav();showToast('✓ 已刪除現有紀錄');
-    },'是，刪除現有紀錄','否，保留紀錄');
-  });
+  contBtn.addEventListener('click',()=>{ov.remove();startFreshDay();showToast('✓ 已切換到新批次：'+currentBatch);});
   newBtn.addEventListener('click',()=>{
     ov.remove();
-    showPromptInput('請輸入新專案名稱\n\n（建立新專案將清空目前所有紀錄）','專案名稱',(name)=>{
+    showPromptInput('請輸入新專案名稱\n\n（不會刪除舊專案的資料，之後可用批次箭頭切回查看）','專案名稱',(name)=>{
       document.getElementById('inp-project').value=name;
-      lastVisitDate=todayDateStr();currentBatch=todayBatchCode();viewBatch=null;
-      wipeAllData();
-      saveState();resetForm();renderTable();renderOthers();renderMemos();updateBatchNav();
+      startFreshDay();
       showToast('✓ 已建立新專案：'+name);
     },'建立新專案',()=>showStartupChoice(projName));
   });
@@ -868,25 +950,44 @@ function showStartupChoice(projName){
 }
 function runDailyStartupCheck(){
   const today=todayDateStr();
-  if(lastVisitDate===today){currentBatch=currentBatch||todayBatchCode();updateBatchNav();return;}
+  if(lastVisitDate===today){currentBatch=currentBatch||nextBatchForToday();homeBatch=homeBatch||currentBatch;trackedProjectName=trackedProjectName||curProjectName();updateBatchNav();return;}
   const projName=document.getElementById('inp-project').value.trim();
   const hasExisting=projName!==''||records.length>0;
   if(!hasExisting){
-    lastVisitDate=today;currentBatch=todayBatchCode();viewBatch=null;
+    lastVisitDate=today;currentBatch=nextBatchForToday();homeBatch=currentBatch;homeProject=curProjectName();trackedProjectName=curProjectName();
     saveState();updateBatchNav();return;
   }
   showStartupChoice(projName||'(未命名專案)');
 }
+// 手動「新增專案」：不受「一天只問一次」限制，隨時可用，不刪除任何資料
+document.getElementById('btn-new-project').addEventListener('click',()=>{
+  showPromptInput('請輸入新專案名稱\n\n（不會刪除舊專案的資料，之後可用批次下拉或箭頭切回查看）','專案名稱',(name)=>{
+    switchToProject(name);
+    showToast('✓ 已建立新專案：'+name);
+  },'建立新專案');
+});
 function updateLoadLastBtn(){
   const b=document.getElementById('btn-load-last');if(!b)return;
   b.disabled=!lastRecordSnapshot||editId!=null;
 }
-function applyRecordToForm(r){
+function nextSeqForView(){ // 目前批次＋專案的軟管最大編號 + 1
+  const used=records.filter(r=>r.kind!=='conn'&&inView(r)).map(r=>Number(r.seq)).filter(n=>!isNaN(n)&&n>0);
+  return used.length?Math.max(...used)+1:1;
+}
+function copyFittings(list,keepVendor){
+  return(list||[]).map(f=>{
+    const o={shape:f.shape||'',ports:(f.ports||[]).map(p=>({...p})),qty:f.qty||1,material:f.material||'鐵',hex:f.hex,nut:f.nut,note:f.note||''};
+    if(keepVendor){o.toVendor=f.toVendor;o.nutToVendor=f.nutToVendor;}
+    return o;
+  });
+}
+// 把一筆紀錄填回表單。asTemplate=true：當範本新增（編號取下一號、不帶給廠商勾選）；false：編輯原筆
+function loadRecordIntoForm(r,asTemplate){
   if(!r)return;
   if(r.kind==='conn'){
     setKind('conn');
     document.getElementById('inp-note').value=r.note||'';
-    formFittings=(r.fittings||[]).map(f=>({shape:f.shape||'',ports:(f.ports||[]).map(p=>({...p})),qty:f.qty||1,material:f.material||'鐵',hex:f.hex,nut:f.nut,note:f.note||''}));
+    formFittings=copyFittings(r.fittings,!asTemplate);
     renderFittingsForm();return;
   }
   setKind('hose');
@@ -899,17 +1000,16 @@ function applyRecordToForm(r){
   document.getElementById('inp-brand').value=r.brand||'-';
   document.getElementById('inp-note').value=r.note||'';
   document.getElementById('inp-vendor').value=r.vendor||'';
-  const hoseRecs=records.filter(x=>x.kind!=='conn'&&(x.batch||'')===currentBatch);
-  const used=hoseRecs.map(x=>Number(x.seq)).filter(n=>!isNaN(n)&&n>0);
-  document.getElementById('inp-seq').value=used.length?Math.max(...used)+1:1;
-  formFittings=(r.fittings||[]).map(f=>({shape:f.shape||'',ports:(f.ports||[]).map(p=>({...p})),qty:f.qty||1,material:f.material||'鐵',hex:f.hex,nut:f.nut,note:f.note||''}));
+  document.getElementById('inp-seq').value=asTemplate?nextSeqForView():(r.seq!=null?r.seq:'');
+  formFittings=copyFittings(r.fittings,!asTemplate);
   renderFittingsForm();
 }
+function applyRecordToForm(r){loadRecordIntoForm(r,true);}
 
 // ── 計數更新 ──────────────────────────────────────────────────────
 function updateMainCount(){
   const el=document.getElementById('stitle-main-count');if(!el)return;
-  const count=currentKind==='hose'?records.filter(r=>r.kind!=='conn').length:buildConnRows().length;
+  const count=currentKind==='hose'?sortedRecs().length:buildConnRows().length; // v5.14：只算目前批次，與下方統計一致
   el.textContent=count+' 筆';
 }
 function updateOthCount(){const el=document.getElementById('stitle-oth-count');if(el)el.textContent=others.length+' 筆';}
@@ -970,23 +1070,22 @@ document.getElementById('inp-pressure').value=sessionDefaultPressure||'';
 document.getElementById('inp-brand').value=sessionDefaultBrand||'-';
 document.getElementById('hose-note').value=hoseListNote;
 document.getElementById('conn-note').value=connListNote;
+document.getElementById('inp-project').addEventListener('input',()=>{saveState();});
+document.getElementById('inp-project').addEventListener('change',e=>{handleProjectFieldChange(e.target.value.trim());});
 document.getElementById('hose-note').addEventListener('input',e=>{hoseListNote=e.target.value;saveState();});
 document.getElementById('conn-note').addEventListener('input',e=>{connListNote=e.target.value;saveState();});
 updateBatchNav();
 document.getElementById('btn-batch-prev').addEventListener('click',()=>{
-  const list=knownBatches();const idx=list.indexOf(viewBatch==null?currentBatch:viewBatch);
-  if(idx>0){viewBatch=list[idx-1];renderTable();updateBatchNav();}
+  const list=knownBatches();const idx=list.indexOf(currentBatch);
+  if(idx>0)jumpToBatch(list[idx-1]);
 });
 document.getElementById('btn-batch-next').addEventListener('click',()=>{
-  const list=knownBatches();const idx=list.indexOf(viewBatch==null?currentBatch:viewBatch);
-  if(idx>=0&&idx<list.length-1){
-    const nb=list[idx+1];
-    viewBatch=(nb===currentBatch)?null:nb;
-    renderTable();updateBatchNav();
-  }
+  const list=knownBatches();const idx=list.indexOf(currentBatch);
+  if(idx>=0&&idx<list.length-1)jumpToBatch(list[idx+1]);
 });
+document.getElementById('inp-batch').addEventListener('change',e=>{jumpToBatch(e.target.value);});
 // 初始化編號預設值（僅計本批）
-{const _hr=records.filter(r=>r.kind!=='conn'&&(r.batch||'')===currentBatch);const _u=_hr.map(r=>Number(r.seq)).filter(n=>!isNaN(n)&&n>0);document.getElementById('inp-seq').value=_u.length?Math.max(..._u)+1:1;}
+document.getElementById('inp-seq').value=nextSeqForView();
 
 // ── 建表頭 ────────────────────────────────────────────────────────
 (function buildThead(){
@@ -1048,27 +1147,7 @@ function setEditMode(on,id){
   document.querySelectorAll('.kt-btn').forEach(b=>b.disabled=on);
   updateLoadLastBtn();
 }
-function fillForm(r){
-  if(r.kind==='conn'){
-    setKind('conn');
-    document.getElementById('inp-note').value=r.note||'';
-    formFittings=(r.fittings||[]).map(f=>({shape:f.shape||'',ports:(f.ports||[]).map(p=>({...p})),qty:f.qty||1,material:f.material||'鐵',hex:f.hex,nut:f.nut,note:f.note||'',toVendor:f.toVendor,nutToVendor:f.nutToVendor}));
-    renderFittingsForm();return;
-  }
-  setKind('hose');
-  Object.assign(csA,r.a);Object.assign(csB,r.b);
-  skipBoreUpdate=true;buildConn('mntA',csA,'pvA');buildConn('mntB',csB,'pvB');skipBoreUpdate=false;
-  setSpec(r.bore,r.layers,r.pressure);
-  document.getElementById('inp-len').value=r.len;
-  document.getElementById('inp-qty').value=r.qty||1;
-  document.getElementById('inp-material').value=r.material||'鐵';
-  document.getElementById('inp-brand').value=r.brand||'-';
-  document.getElementById('inp-note').value=r.note||'';
-  document.getElementById('inp-vendor').value=r.vendor||'';
-  document.getElementById('inp-seq').value=r.seq!=null?r.seq:'';
-  formFittings=(r.fittings||[]).map(f=>({shape:f.shape||'',ports:(f.ports||[]).map(p=>({...p})),qty:f.qty||1,material:f.material||'鐵',hex:f.hex,nut:f.nut,note:f.note||'',toVendor:f.toVendor,nutToVendor:f.nutToVendor}));
-  renderFittingsForm();
-}
+function fillForm(r){loadRecordIntoForm(r,false);}
 function resetForm(){
   if(lastFormState){
     Object.assign(csA,lastFormState.csA);Object.assign(csB,lastFormState.csB);
@@ -1076,7 +1155,7 @@ function resetForm(){
     setSpec(lastFormState.bore,lastFormState.layers,lastFormState.pressure);
     document.getElementById('inp-material').value=lastFormState.material||'鐵';
   }else{
-    Object.assign(csA,{cat:'TH',sz:'1/4"',type:'母直',dir:'順向'});Object.assign(csB,{cat:'TH',sz:'1/4"',type:'母直',dir:'順向'});
+    Object.assign(csA,{cat:'TH',sz:'1/4"',type:'活動直',dir:'順向'});Object.assign(csB,{cat:'TH',sz:'1/4"',type:'活動直',dir:'順向'});
     skipBoreUpdate=true;buildConn('mntA',csA,'pvA');buildConn('mntB',csB,'pvB');skipBoreUpdate=false;
     const bore=boreFromConn(csA);document.getElementById('inp-bore').value=bore||'';rebuildLayers(bore);
     document.getElementById('inp-layers').value='';
@@ -1088,10 +1167,7 @@ function resetForm(){
   document.getElementById('inp-brand').value=sessionDefaultBrand||'-';
   document.getElementById('inp-note').value='';
   document.getElementById('inp-vendor').value='';
-  const hoseRecs=records.filter(r=>r.kind!=='conn'&&(r.batch||'')===currentBatch);
-  const used=hoseRecs.map(r=>Number(r.seq)).filter(n=>!isNaN(n)&&n>0);
-  const nextSeq=used.length?Math.max(...used)+1:1;
-  document.getElementById('inp-seq').value=nextSeq;
+  document.getElementById('inp-seq').value=nextSeqForView();
   formFittings=[];renderFittingsForm();setEditMode(false,null);setKind('hose');
 }
 document.getElementById('btn-sub').addEventListener('click',()=>{
@@ -1099,34 +1175,37 @@ document.getElementById('btn-sub').addEventListener('click',()=>{
   const seqRaw=document.getElementById('inp-seq').value.trim();
   const seq=seqRaw!==''?(isNaN(Number(seqRaw))?seqRaw:Number(seqRaw)):null;
   const fittings=formFittings.map(f=>({shape:f.shape,ports:f.ports.map(p=>({...p})),qty:f.qty,material:f.material||'鐵',hex:f.hex,nut:f.nut,note:f.note||'',toVendor:f.toVendor,nutToVendor:f.nutToVendor}));
-  if(currentKind==='conn'){
-    if(!fittings.filter(f=>f.shape).length){showToast('請至少新增一個接頭');return;}
+  const doSubmit=()=>{
+    if(currentKind==='conn'){
+      if(!fittings.filter(f=>f.shape).length){showToast('請至少新增一個接頭');return;}
+      if(editId!==null){
+        const r=records.find(x=>x.id===editId);
+        if(r){r.kind='conn';r.fittings=fittings;r.note=note;delete r.seq;delete r.a;delete r.b;delete r.len;}
+        setEditMode(false);
+      }else{
+        records.push({id:nextId++,kind:'conn',batch:currentBatch,project:curProjectName(),createdDate:todayDateStr(),fittings,note});
+        lastRecordSnapshot=JSON.parse(JSON.stringify(records[records.length-1]));
+      }
+      resetForm();renderTable();saveState();return;
+    }
+    const len=parseInt(document.getElementById('inp-len').value);if(!len||len<=0){document.getElementById('inp-len').focus();return;}
+    const qty=Math.max(1,parseInt(document.getElementById('inp-qty').value)||1);
+    const material=document.getElementById('inp-material').value||'鐵';
+    const brand=document.getElementById('inp-brand').value||'-';
+    const spec=getSpec();const vendor=document.getElementById('inp-vendor').value.trim();
     if(editId!==null){
       const r=records.find(x=>x.id===editId);
-      if(r){r.kind='conn';r.fittings=fittings;r.note=note;delete r.seq;delete r.a;delete r.b;delete r.len;}
+      if(r){r.kind='hose';r.a={...csA};r.b={...csB};r.len=len;Object.assign(r,spec);r.qty=qty;r.material=material;r.brand=brand;r.note=note;r.vendor=vendor;r.fittings=fittings;r.seq=seq;}
       setEditMode(false);
     }else{
-      records.push({id:nextId++,kind:'conn',batch:currentBatch,fittings,note});
+      records.push({id:nextId++,kind:'hose',batch:currentBatch,project:curProjectName(),createdDate:todayDateStr(),a:{...csA},b:{...csB},len,...spec,qty,material,brand,note,vendor,fittings,seq});
+      if(!sessionDefaultPressure&&spec.pressure)sessionDefaultPressure=spec.pressure;
+      lastFormState={csA:{...csA},csB:{...csB},bore:spec.bore,layers:spec.layers,pressure:spec.pressure,material};
       lastRecordSnapshot=JSON.parse(JSON.stringify(records[records.length-1]));
     }
-    resetForm();renderTable();saveState();return;
-  }
-  const len=parseInt(document.getElementById('inp-len').value);if(!len||len<=0){document.getElementById('inp-len').focus();return;}
-  const qty=Math.max(1,parseInt(document.getElementById('inp-qty').value)||1);
-  const material=document.getElementById('inp-material').value||'鐵';
-  const brand=document.getElementById('inp-brand').value||'-';
-  const spec=getSpec();const vendor=document.getElementById('inp-vendor').value.trim();
-  if(editId!==null){
-    const r=records.find(x=>x.id===editId);
-    if(r){r.kind='hose';r.a={...csA};r.b={...csB};r.len=len;Object.assign(r,spec);r.qty=qty;r.material=material;r.brand=brand;r.note=note;r.vendor=vendor;r.fittings=fittings;r.seq=seq;}
-    setEditMode(false);
-  }else{
-    records.push({id:nextId++,kind:'hose',batch:currentBatch,a:{...csA},b:{...csB},len,...spec,qty,material,brand,note,vendor,fittings,seq});
-    if(!sessionDefaultPressure&&spec.pressure)sessionDefaultPressure=spec.pressure;
-    lastFormState={csA:{...csA},csB:{...csB},bore:spec.bore,layers:spec.layers,pressure:spec.pressure,material};
-    lastRecordSnapshot=JSON.parse(JSON.stringify(records[records.length-1]));
-  }
-  resetForm();renderTable();saveState();
+    resetForm();renderTable();saveState();
+  };
+  if(editId===null)requireAwayConfirm('新增',doSubmit);else doSubmit();
 });
 document.getElementById('btn-load-last').addEventListener('click',()=>{
   if(editId!=null||!lastRecordSnapshot)return;
@@ -1196,7 +1275,6 @@ function renderTable(){
   updateBatchNav();
   COLS.forEach(col=>{const si=document.getElementById('si-'+col.key);if(si)si.textContent=(col.sortCol&&sortCol===col.sortCol)?(sortDir==='asc'?' ↑':' ↓'):'';});
   CONN_COLS.forEach(col=>{const si=document.getElementById('csi-'+col.key);if(si)si.textContent=(col.sortCol&&connSortCol===col.sortCol)?(connSortDir==='asc'?' ↑':' ↓'):'';});
-  const ro=isViewReadOnly();
   const hoses=sortedRecs();
 
   const htb=document.getElementById('hose-tbody');htb.innerHTML='';
@@ -1225,9 +1303,7 @@ function renderTable(){
     tr.appendChild(mkTd(r.note?`<span class="note-c" title="${esc(r.note)}">${esc(r.note)}</span>`:'<span style="color:var(--tt)">—</span>'));
     tr.appendChild(mkTd(r.vendor?`<span class="note-c" title="${esc(r.vendor)}">${esc(r.vendor)}</span>`:'<span style="color:var(--tt)">—</span>'));
     const ops=document.createElement('td');ops.style.cssText='white-space:nowrap;padding:4px 6px';
-    ops.innerHTML=ro
-      ?`<div class="act-btns"><button class="btn-ed tpl-btn" data-id="${r.id}" title="以此筆為範本新增">⧉</button></div>`
-      :`<div class="act-btns"><button class="btn-ed ed-btn" data-id="${r.id}" title="編輯">✏</button><button class="btn-ed tpl-btn" data-id="${r.id}" title="以此筆為範本新增">⧉</button><button class="btn-dl dl-btn" data-id="${r.id}" title="刪除">✕</button></div>`;
+    ops.innerHTML=`<div class="act-btns"><button class="btn-ed ed-btn" data-id="${r.id}" title="編輯">✏</button><button class="btn-ed tpl-btn" data-id="${r.id}" title="以此筆為範本新增">⧉</button><button class="btn-dl dl-btn" data-id="${r.id}" title="刪除">✕</button></div>`;
     tr.appendChild(ops);htb.appendChild(tr);
   });
 
@@ -1251,16 +1327,17 @@ function renderTable(){
     tr.appendChild(mkTd(x.note?`<span class="note-c" title="${esc(x.note)}">${esc(x.note)}</span>`:'<span style="color:var(--tt)">—</span>'));
     const ops=document.createElement('td');ops.style.cssText='white-space:nowrap;padding:4px 6px';
     if(x.nutRow)ops.innerHTML='<span style="color:var(--tt);font-size:11px;white-space:normal;line-height:1.4">隨塞頭連動</span>';
-    else if(x.indep)ops.innerHTML=ro
-      ?`<div class="act-btns"><button class="btn-ed ctpl-btn" data-id="${x.recId}" title="以此筆為範本新增">⧉</button></div>`
-      :`<div class="act-btns"><button class="btn-ed ced-btn" data-id="${x.recId}" title="編輯">✏</button><button class="btn-ed ctpl-btn" data-id="${x.recId}" title="以此筆為範本新增">⧉</button><button class="btn-dl cdl-btn" data-id="${x.recId}" title="刪除">✕</button></div>`;
+    else if(x.indep)ops.innerHTML=`<div class="act-btns"><button class="btn-ed ced-btn" data-id="${x.recId}" title="編輯">✏</button><button class="btn-ed ctpl-btn" data-id="${x.recId}" title="以此筆為範本新增">⧉</button><button class="btn-dl cdl-btn" data-id="${x.recId}" title="刪除">✕</button></div>`;
     else ops.innerHTML='<span style="color:var(--tt);font-size:11px;white-space:normal;line-height:1.4">編修需到軟管清單進行</span>';
     tr.appendChild(ops);ctb.appendChild(tr);
   });
 
   htb.querySelectorAll('.ed-btn').forEach(b=>b.addEventListener('click',()=>{
-    const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;fillForm(r);setEditMode(true,r.id);renderTable();
-    document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
+    const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
+    requireAwayConfirm('編輯',()=>{
+      fillForm(r);setEditMode(true,r.id);renderTable();
+      document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
+    });
   }));
   htb.querySelectorAll('.tpl-btn').forEach(b=>b.addEventListener('click',()=>{
     if(editId!=null){showToast('請先完成目前編輯');return;}
@@ -1271,15 +1348,17 @@ function renderTable(){
   }));
   htb.querySelectorAll('.dl-btn').forEach(b=>b.addEventListener('click',()=>{
     const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
-    const idx=sortedRecs().findIndex(x=>x.id===r.id)+1;
-    showConfirm(`確定要刪除軟管第 ${idx} 筆嗎？\n${buildLabel(r.a)} ＊ ${buildLabel(r.b)} ＊ ${r.len}mm\n\n此操作無法復原。`,()=>{
+    confirmDanger(`確定要刪除編號 ${r.seq!=null&&r.seq!==''?r.seq:'—'} 的軟管嗎？\n${buildLabel(r.a)} ＊ ${buildLabel(r.b)} ＊ ${r.len}mm\n\n此操作無法復原。`,()=>{
       if(editId===r.id)resetForm();records=records.filter(x=>x.id!==r.id);renderTable();saveState();
     },'確定刪除');
   }));
 
   ctb.querySelectorAll('.ced-btn').forEach(b=>b.addEventListener('click',()=>{
-    const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;fillForm(r);setEditMode(true,r.id);renderTable();
-    document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
+    const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
+    requireAwayConfirm('編輯',()=>{
+      fillForm(r);setEditMode(true,r.id);renderTable();
+      document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
+    });
   }));
   ctb.querySelectorAll('.ctpl-btn').forEach(b=>b.addEventListener('click',()=>{
     if(editId!=null){showToast('請先完成目前編輯');return;}
@@ -1290,7 +1369,7 @@ function renderTable(){
   }));
   ctb.querySelectorAll('.cdl-btn').forEach(b=>b.addEventListener('click',()=>{
     const r=records.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
-    showConfirm('確定要刪除這筆接頭紀錄嗎？\n\n此操作無法復原。',()=>{
+    confirmDanger('確定要刪除這筆接頭紀錄嗎？\n\n此操作無法復原。',()=>{
       if(editId===r.id)resetForm();records=records.filter(x=>x.id!==r.id);renderTable();saveState();
     },'確定刪除');
   }));
@@ -1322,18 +1401,16 @@ function showToast(msg){const t=document.getElementById('toast');t.textContent=m
 
 // ── 清空目前批次（僅軟管／接頭清單，不影響其他需求／備忘）───────────
 document.getElementById('btn-clear-batch').addEventListener('click',()=>{
-  showConfirm(`確定要清空目前批次（${currentBatch}）的軟管／接頭紀錄嗎？\n\n此操作無法復原，其他批次資料不受影響。`,()=>{
-    records=records.filter(r=>(r.batch||'')!==currentBatch);
+  confirmDanger(`確定要清空目前批次（${currentBatch}）的軟管／接頭紀錄嗎？\n\n此操作無法復原，其他批次資料不受影響。`,()=>{
+    records=records.filter(r=>!((r.batch||'')===currentBatch&&(r.project||'')===curProjectName()));
     sessionDefaultPressure='';lastFormState=null;lastRecordSnapshot=null;
     saveState();resetForm();renderTable();updateBatchNav();showToast('✓ 已清空目前批次');
   },'確定清空');
 });
 
 // ── Excel 匯出 ────────────────────────────────────────────────────
-function dateStr(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');}
 function dateTimeStr(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');}
 function cellDateStr(){const d=new Date();return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
-function fitInline(r){return(r.fittings||[]).filter(f=>f.shape).map(f=>fittingSpec(f)+' ×'+f.qty).join('\n');}
 function aoaHoseFull(){
   const head=['項次','A端','B端','長度(mm)','管徑','層數','耐壓(BAR)','數量','端頭材質','廠牌','編號','位置/功用/備註','說明(給廠商)'];
   return[head,...sortedRecs().map((r,i)=>[i+1,buildLabel(r.a),buildLabel(r.b),r.len,r.bore||'',r.layers?r.layers+'層':'',r.pressure||'',r.qty||1,r.material||'鐵',r.brand||'-',seqLabel(r),r.note||'',r.vendor||''])];
@@ -1375,7 +1452,7 @@ function toRichRuns(s,sz){
 async function dlStyledXlsx(listTitle,aoa,filename,includeProject=true,hasSummaryRow=false,opts={}){
   if(typeof ExcelJS==='undefined'){showToast('Excel 套件未載入（需連網）');return;}
   if(aoa.length<=1){showToast('清單為空，無法匯出');return;}
-  const wb=new ExcelJS.Workbook();wb.creator='HoseApp v5.1';
+  const wb=new ExcelJS.Workbook();wb.creator='HoseApp v5.14';
   const ws=wb.addWorksheet(listTitle);
   const nc=aoa[0].length;const dt=cellDateStr();
   const projName=(includeProject&&document.getElementById('inp-project')?.value.trim())||'';
@@ -1500,12 +1577,161 @@ document.getElementById('btn-copy-hose').addEventListener('click',()=>copyAoa(ao
 document.getElementById('btn-copy-conn').addEventListener('click',()=>copyAoa(aoaConnFull()));
 
 // ── Tab 切換 ──────────────────────────────────────────────────────
-document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>{
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-  document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
-}));
+function switchTab(tabKey){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tabKey));
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.toggle('active',p.id==='tab-'+tabKey));
+}
+document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));
+
+// ── 搜尋／篩選（v5.4）─────────────────────────────────────────────
+function buildGlobalConnRows(){
+  const rows=[];
+  const pushFit=(f,hoseRec,indepRec)=>{
+    rows.push({spec:fittingSpec(f),qty:f.qty,material:f.material||'鐵',fit:f,hoseRec,indepRec});
+  };
+  records.filter(r=>r.kind!=='conn').forEach(r=>{(r.fittings||[]).filter(f=>f.shape).forEach(f=>pushFit(f,r,null));});
+  records.filter(r=>r.kind==='conn').forEach(r=>{(r.fittings||[]).filter(f=>f.shape).forEach(f=>pushFit(f,null,r));});
+  return rows;
+}
+function jumpToHoseRecord(r){
+  const targetBatch=r.batch||'';
+  const doJump=()=>{
+    switchTab('main');
+    const proj=r.project||'';
+    if(proj!==curProjectName()){document.getElementById('inp-project').value=proj;}
+    trackedProjectName=proj;currentBatch=targetBatch||currentBatch;
+    if(targetBatch!==homeBatch)awayConfirmed=true; // 已經在下面走完二次確認
+    saveState();fillForm(r);setEditMode(true,r.id);renderTable();updateBatchNav();
+    document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'start'});
+  };
+  if(targetBatch!==homeBatch){
+    showConfirm(`這是批次「${targetBatch||'—'}」的資料（開放中的是「${homeBatch}」），確定要切過去編輯嗎？\n\n確認後仍需要第二次確認。`,()=>{
+      showConfirm('⚠️ 再次確認\n\n即將切換批次並編輯此筆資料，確定嗎？',doJump,'確定編輯');
+    },'繼續');
+  }else doJump();
+}
+function jumpToOthRecord(r){switchTab('others');othEnterEdit(r);}
+function othEnterEdit(r){
+  document.getElementById('oth-name').value=r.name||'';
+  document.getElementById('oth-spec').value=r.spec||'';
+  document.getElementById('oth-qty').value=r.qty||1;
+  document.getElementById('oth-usage').value=r.usage||'';
+  othEditId=r.id;
+  const fp=document.getElementById('others-form-panel');fp.classList.replace('mode-new','mode-edit');
+  const badge=document.getElementById('others-mode-badge');badge.textContent='編輯';badge.className='mbadge mb-edit';
+  document.getElementById('oth-ico').textContent='✓';document.getElementById('oth-lbl').textContent='儲存';
+  document.getElementById('oth-cancel').style.display='inline-flex';
+  fp.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function jumpToMemRecord(r){switchTab('memo');memEnterEdit(r);}
+function memEnterEdit(r){
+  document.getElementById('mem-content').value=r.content||'';
+  memEditId=r.id;
+  const fp=document.getElementById('memo-form-panel');fp.classList.replace('mode-new','mode-edit');
+  const badge=document.getElementById('memo-mode-badge');badge.textContent='編輯';badge.className='mbadge mb-edit';
+  document.getElementById('mem-ico').textContent='✓';document.getElementById('mem-lbl').textContent='儲存';
+  document.getElementById('mem-cancel').style.display='inline-flex';
+  fp.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function renderSearchResults(list){
+  const el=document.getElementById('srch-results');
+  if(!list.length){el.innerHTML='<div style="padding:10px;color:var(--tt);font-size:13px;text-align:center">沒有符合的項目</div>';return;}
+  el.innerHTML='';
+  list.forEach(item=>{
+    const card=document.createElement('div');
+    card.style.cssText='padding:8px 10px;border:1px solid var(--bt);border-radius:8px;margin-bottom:6px;cursor:pointer';
+    card.addEventListener('click',item.onClick);
+    const top=document.createElement('div');top.style.cssText='display:flex;align-items:center;gap:6px;flex-wrap:wrap';
+    const tag=document.createElement('span');tag.className='src-tag';tag.textContent=item.tag;top.appendChild(tag);
+    if(item.doneBadge){
+      const db=document.createElement('span');
+      db.style.cssText='font-size:11px;font-weight:600;padding:1px 8px;border-radius:9px;'+(item.done?'background:#dcfce7;color:#166534':'background:#fee2e2;color:#b91c1c');
+      db.textContent=item.done?'已完成':'待辦';top.appendChild(db);
+    }
+    const main=document.createElement('span');main.style.cssText='font-size:13px;color:var(--tp)';main.innerHTML=item.html;top.appendChild(main);
+    card.appendChild(top);
+    if(item.sub){const sub=document.createElement('div');sub.style.cssText='font-size:11px;color:var(--tt);margin-top:3px';sub.innerHTML=item.sub;card.appendChild(sub);}
+    el.appendChild(card);
+  });
+}
+function runSearch(){
+  const kw=document.getElementById('srch-kw').value.trim().toLowerCase();
+  const type=document.getElementById('srch-type').value;
+  const dateOn=document.getElementById('srch-date-row').style.display!=='none';
+  const from=dateOn?document.getElementById('srch-from').value:'';
+  const to=dateOn?document.getElementById('srch-to').value:'';
+  const resultsEl=document.getElementById('srch-results');
+  const active=kw!==''||type!=='all'||!!from||!!to;
+  if(!active){resultsEl.style.display='none';resultsEl.innerHTML='';return;}
+  resultsEl.style.display='block';
+  const inRange=d=>{if(!from&&!to)return true;if(!d)return false;if(from&&d<from)return false;if(to&&d>to)return false;return true;};
+  const matchKw=t=>!kw||String(t||'').toLowerCase().includes(kw);
+  const out=[];
+  if(type==='all'||type==='hose'){
+    records.filter(r=>r.kind!=='conn').forEach(r=>{
+      if(!inRange(r.createdDate||''))return;
+      const la=buildLabel(r.a),lb=buildLabel(r.b);
+      const text=[seqLabel(r),la,lb,r.note,r.vendor,r.bore,r.brand,r.material,r.project,r.batch,r.len].filter(Boolean).join(' ');
+      if(!matchKw(text))return;
+      out.push({tag:'軟管',
+        html:`編號 ${esc(String(r.seq!=null?r.seq:'—'))}｜${esc(la)}＊${esc(lb)}＊${esc(String(r.len))}mm${r.note?'｜'+esc(r.note):''}`,
+        sub:`${esc(r.project||'(未命名)')} · 批次 ${esc(r.batch||'—')}${r.createdDate?' · '+r.createdDate:''}`,
+        onClick:()=>jumpToHoseRecord(r)});
+    });
+  }
+  if(type==='all'||type==='conn'){
+    buildGlobalConnRows().forEach(x=>{
+      const srcRec=x.hoseRec||x.indepRec;if(!srcRec)return;
+      if(!inRange(srcRec.createdDate||''))return;
+      const note=combineNotes(srcRec.note,x.fit.note);
+      const text=[x.spec,note,srcRec.project,srcRec.batch].filter(Boolean).join(' ');
+      if(!matchKw(text))return;
+      const srcLabel=x.hoseRec?('搭配軟管'+(x.hoseRec.seq!=null?'[編號 '+x.hoseRec.seq+']':'(未編號)')):'獨立接頭';
+      out.push({tag:'接頭',
+        html:`${esc(x.spec)}｜×${x.qty}${note?'｜'+esc(note):''}`,
+        sub:`${esc(srcRec.project||'(未命名)')} · 批次 ${esc(srcRec.batch||'—')} · ${esc(srcLabel)}`,
+        onClick:()=>jumpToHoseRecord(srcRec)});
+    });
+  }
+  if(type==='all'||type==='todo'){
+    others.forEach(r=>{
+      if(type==='todo'&&r.done)return;
+      if(!inRange(r.createdDate||''))return;
+      const text=[r.name,r.spec,r.usage].filter(Boolean).join(' ');
+      if(!matchKw(text))return;
+      out.push({tag:'其他需求',doneBadge:true,done:!!r.done,
+        html:`${esc(r.name||'')}${r.spec?'｜'+esc(r.spec):''}｜×${r.qty||1}${r.usage?'｜'+esc(r.usage):''}`,
+        sub:r.createdDate||'',
+        onClick:()=>jumpToOthRecord(r)});
+    });
+    memos.forEach(r=>{
+      if(type==='todo'&&r.done)return;
+      if(!inRange(r.createdDate||''))return;
+      if(!matchKw(r.content))return;
+      out.push({tag:'備忘',doneBadge:true,done:!!r.done,
+        html:esc(r.content||''),
+        sub:r.createdDate||'',
+        onClick:()=>jumpToMemRecord(r)});
+    });
+  }
+  renderSearchResults(out);
+}
+document.getElementById('srch-kw').addEventListener('input',runSearch);
+document.getElementById('srch-type').addEventListener('change',runSearch);
+document.getElementById('srch-from').addEventListener('change',runSearch);
+document.getElementById('srch-to').addEventListener('change',runSearch);
+document.getElementById('srch-toggle-date').addEventListener('click',()=>{
+  const row=document.getElementById('srch-date-row');
+  const show=row.style.display==='none'||!row.style.display;
+  row.style.display=show?'flex':'none';
+  runSearch();
+});
+document.getElementById('srch-clear').addEventListener('click',()=>{
+  document.getElementById('srch-kw').value='';document.getElementById('srch-type').value='all';
+  document.getElementById('srch-from').value='';document.getElementById('srch-to').value='';
+  document.getElementById('srch-date-row').style.display='none';
+  runSearch();
+});
 
 // ── 其他需求 ──────────────────────────────────────────────────────
 function sortedOthers(){
@@ -1526,7 +1752,7 @@ function renderOthers(){
   if(!others.length){panel.style.display='none';empty.style.display='block';return;}
   panel.style.display='block';empty.style.display='none';
   const thead=document.getElementById('oth-thead');thead.innerHTML='';
-  const othCols=[{key:null,label:'項次',c:true},{key:'name',label:'品名'},{key:'spec',label:'規格'},{key:'qty',label:'數量',c:true},{key:'usage',label:'用途'},{key:null,label:'選項',c:true}];
+  const othCols=[{key:null,label:'完成',c:true},{key:null,label:'項次',c:true},{key:'name',label:'品名'},{key:'spec',label:'規格'},{key:'qty',label:'數量',c:true},{key:'usage',label:'用途'},{key:null,label:'選項',c:true}];
   othCols.forEach(col=>{
     const th=document.createElement('th');
     const inner=document.createElement('div');inner.className='th-inner';if(col.c)inner.style.justifyContent='center';
@@ -1538,6 +1764,10 @@ function renderOthers(){
   const tbody=document.getElementById('oth-tbody');tbody.innerHTML='';
   sortedOthers().forEach((r,i)=>{
     const tr=document.createElement('tr');
+    const dtd=document.createElement('td');dtd.style.cssText='text-align:center';
+    const dcb=document.createElement('input');dcb.type='checkbox';dcb.checked=!!r.done;
+    dcb.addEventListener('change',e=>{r.done=e.target.checked;saveState();});
+    dtd.appendChild(dcb);tr.appendChild(dtd);
     tr.appendChild(mkTd(i+1,'ctr'));
     tr.appendChild(mkTd(esc(r.name||'')));
     tr.appendChild(mkTd(esc(r.spec||'')));
@@ -1548,17 +1778,7 @@ function renderOthers(){
     tr.appendChild(ops);tbody.appendChild(tr);
   });
   tbody.querySelectorAll('.oth-ed-btn').forEach(b=>b.addEventListener('click',()=>{
-    const r=others.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
-    document.getElementById('oth-name').value=r.name||'';
-    document.getElementById('oth-spec').value=r.spec||'';
-    document.getElementById('oth-qty').value=r.qty||1;
-    document.getElementById('oth-usage').value=r.usage||'';
-    othEditId=r.id;
-    const fp=document.getElementById('others-form-panel');fp.classList.replace('mode-new','mode-edit');
-    const badge=document.getElementById('others-mode-badge');badge.textContent='編輯';badge.className='mbadge mb-edit';
-    document.getElementById('oth-ico').textContent='✓';document.getElementById('oth-lbl').textContent='儲存';
-    document.getElementById('oth-cancel').style.display='inline-flex';
-    fp.scrollIntoView({behavior:'smooth',block:'start'});
+    const r=others.find(x=>x.id===parseInt(b.dataset.id));if(r)othEnterEdit(r);
   }));
   tbody.querySelectorAll('.oth-dl-btn').forEach(b=>b.addEventListener('click',()=>{
     showConfirm('確定刪除這筆其他需求？',()=>{others=others.filter(x=>x.id!==parseInt(b.dataset.id));renderOthers();saveState();showToast('✓ 已刪除');});
@@ -1580,7 +1800,7 @@ document.getElementById('oth-sub').addEventListener('click',()=>{
   if(!name){document.getElementById('oth-name').focus();showToast('請填寫品名');return;}
   if(othEditId!==null){
     const r=others.find(x=>x.id===othEditId);if(r){r.name=name;r.spec=spec;r.qty=qty;r.usage=usage;}
-  }else{others.push({id:nextOthId++,name,spec,qty,usage});}
+  }else{others.push({id:nextOthId++,name,spec,qty,usage,done:false,createdDate:todayDateStr()});}
   othResetForm();renderOthers();saveState();
 });
 document.getElementById('oth-cancel').addEventListener('click',()=>othResetForm());
@@ -1608,7 +1828,7 @@ function renderMemos(){
   if(!memos.length){panel.style.display='none';empty.style.display='block';return;}
   panel.style.display='block';empty.style.display='none';
   const thead=document.getElementById('mem-thead');thead.innerHTML='';
-  const memCols=[{key:'idx',label:'項次',c:true},{key:'content',label:'內容'},{key:null,label:'選項',c:true}];
+  const memCols=[{key:null,label:'完成',c:true},{key:'idx',label:'項次',c:true},{key:'content',label:'內容'},{key:null,label:'選項',c:true}];
   memCols.forEach(col=>{
     const th=document.createElement('th');
     const inner=document.createElement('div');inner.className='th-inner';if(col.c)inner.style.justifyContent='center';
@@ -1620,6 +1840,10 @@ function renderMemos(){
   const tbody=document.getElementById('mem-tbody');tbody.innerHTML='';
   sortedMemos().forEach((r,i)=>{
     const tr=document.createElement('tr');
+    const dtd=document.createElement('td');dtd.style.cssText='text-align:center';
+    const dcb=document.createElement('input');dcb.type='checkbox';dcb.checked=!!r.done;
+    dcb.addEventListener('change',e=>{r.done=e.target.checked;saveState();});
+    dtd.appendChild(dcb);tr.appendChild(dtd);
     tr.appendChild(mkTd(i+1,'ctr'));
     tr.appendChild(mkTd(`<span style="white-space:pre-wrap;font-size:13px">${esc(r.content||'')}</span>`));
     const ops=document.createElement('td');ops.style.cssText='white-space:nowrap;padding:4px 6px;text-align:center';
@@ -1627,14 +1851,7 @@ function renderMemos(){
     tr.appendChild(ops);tbody.appendChild(tr);
   });
   tbody.querySelectorAll('.mem-ed-btn').forEach(b=>b.addEventListener('click',()=>{
-    const r=memos.find(x=>x.id===parseInt(b.dataset.id));if(!r)return;
-    document.getElementById('mem-content').value=r.content||'';
-    memEditId=r.id;
-    const fp=document.getElementById('memo-form-panel');fp.classList.replace('mode-new','mode-edit');
-    const badge=document.getElementById('memo-mode-badge');badge.textContent='編輯';badge.className='mbadge mb-edit';
-    document.getElementById('mem-ico').textContent='✓';document.getElementById('mem-lbl').textContent='儲存';
-    document.getElementById('mem-cancel').style.display='inline-flex';
-    fp.scrollIntoView({behavior:'smooth',block:'start'});
+    const r=memos.find(x=>x.id===parseInt(b.dataset.id));if(r)memEnterEdit(r);
   }));
   tbody.querySelectorAll('.mem-dl-btn').forEach(b=>b.addEventListener('click',()=>{
     showConfirm('確定刪除這筆備忘？',()=>{memos=memos.filter(x=>x.id!==parseInt(b.dataset.id));renderMemos();saveState();showToast('✓ 已刪除');});
@@ -1653,7 +1870,7 @@ document.getElementById('mem-sub').addEventListener('click',()=>{
   if(!content){document.getElementById('mem-content').focus();showToast('請填寫內容');return;}
   if(memEditId!==null){
     const r=memos.find(x=>x.id===memEditId);if(r){r.content=content;}
-  }else{memos.push({id:nextMemId++,content});}
+  }else{memos.push({id:nextMemId++,content,done:false,createdDate:todayDateStr()});}
   memResetForm();renderMemos();saveState();
 });
 document.getElementById('mem-cancel').addEventListener('click',()=>memResetForm());
